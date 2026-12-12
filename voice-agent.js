@@ -1,3 +1,4 @@
+// Aleeza AI v14 mode separation: Chat silent text only, Voice voice only.
 // Aleeza Voice Agent v11 clean UX + Bolna-level prosody — browser demo, no API key in frontend.
 // v10: best-voice ranking per language/gender, clause chunking, breathing
 // pauses, pitch/rate micro-variation, emphasis, caption sync, latency filler.
@@ -21,6 +22,13 @@ style.textContent=`
 .caption{min-height:1.4em;text-align:center;font-size:.95rem;opacity:.85;padding:0 16px}
 .speedRow{display:flex;gap:8px;align-items:center;padding:0 14px 8px;font-size:.9rem}
 .speedRow select{padding:6px;border-radius:10px}
+/* v13 clean AI: kam cheezain, saaf panel */
+.speedRow{display:none!important}
+.voiceRow{padding-top:8px!important}
+.chatLog{gap:8px!important}
+.msg{box-shadow:none!important}
+.caption:empty{display:none}
+#chatChips .chip{padding:7px 11px;font-size:13px}
 /* v12 side AI button, no center pill, no spinning */
 #aiFab{position:fixed;right:16px;bottom:86px;z-index:70;width:58px;height:58px;border-radius:50%;
  display:grid;place-items:center;background:var(--violet,#7c5cff);color:#fff;border:2px solid var(--line,#191410);
@@ -145,7 +153,7 @@ window.__closePops=closePops;window.__openPop=openPop;window.__minimizePop=minim
 
 // --- State machine ---
 let state="idle"; // idle | listening | thinking | speaking
-let active=false, rec=null, retries=0, speakToken=0;
+let active=false, rec=null, retries=0, speakToken=0, mode="chat"; // chat | voice, dono alag
 const memory={name:"",service:null,phone:"",req:"",step:null,turns:[],lang:localStorage.getItem("aleeza_lang")||"roman"};
 function setState(s,label){
   state=s;const orb=$("orb");orb.className="orb"+(s==="idle"?"":" "+s);
@@ -234,6 +242,7 @@ function prosodyFor(chunk,i,total){
 }
 let keepAlive=null;
 function speak(text,onDone){
+  if(mode!=="voice"){if(onDone)onDone();return} // Chat mein awaz kabhi nahi
   const token=++speakToken;
   if(!("speechSynthesis" in window)||!speakOn){caption(text);setState("idle");if(onDone)onDone();return}
   speechSynthesis.cancel();
@@ -256,7 +265,7 @@ function speak(text,onDone){
       sp.textContent=c.text+" ";sp.style.opacity=ci===i-1?"1":"0.45";
       if(ci===i-1)sp.style.fontWeight="800";cap.append(sp)});
     const u=new SpeechSynthesisUtterance(chunk.text);
-    if(v){u.voice=v;u.lang=v.lang}else u.lang=memory.lang==="en"?"en-US":"ur-PK";
+    try{if(v){u.voice=v;u.lang=v.lang}else u.lang=memory.lang==="en"?"en-US":"ur-PK"}catch(_){u.lang=memory.lang==="en"?"en-US":"ur-PK"}
     u.rate=p.rate;u.pitch=p.pitch;u.volume=1;
     let advanced=false;
     const adv=()=>{if(advanced)return;advanced=true;
@@ -291,29 +300,29 @@ function bargeListen(token){
 function listen(){
   if(!active)return;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){setState("idle");caption("Is browser mein voice nahi hai, likh kar poochho.");return}
+  if(!SR){setState("idle");caption("Is browser mein voice nahi hai. Chat tab use karo.");return}
   setState("listening");caption("");
-  rec=new SR();rec.lang=memory.lang==="en"?"en-US":"ur-PK";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  rec=new SR();rec.lang=(retries===1&&memory.lang!=="en")?"en-US":memory.lang==="en"?"en-US":"ur-PK";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
   let final="";
   rec.onresult=e=>{
     const t=[...e.results].map(x=>x[0].transcript).join("");
-    caption(t.length>12?"“"+t+"”":T().back); // backchannel + live captions
+    caption(t?"“"+t+"”":""); // live suna hua lafz saaf dikhao
     if(e.results[e.results.length-1].isFinal)final=t.trim();
   };
   rec.onerror=e=>{
     if(!active)return;
     if(e.error==="not-allowed"||e.error==="service-not-allowed"){
       active=false;setTalkUI2();setState("idle");
-      caption("Mic ki ijazat nahi mili. Browser settings se mic allow karo, ya likh kar poochho.");return;
+      caption("Mic ki ijazat nahi mili. Settings se mic allow karo.");return;
     }
     if(++retries<=2){caption("Awaz saaf nahi aayi, dobara bolo…");setTimeout(listen,500)}
-    else{retries=0;speak("Maazrat, awaz samajh nahi aayi. Likh kar poochh lo, ya WhatsApp par baat kar lo.")}
+    else{retries=0;speak(memory.lang==="en"?"Sorry, I could not hear that. Please say it again.":"Maazrat, awaz samajh nahi aayi. Dobara bolo.")}
   };
   rec.onend=()=>{
     if(!active)return;
     if(final){retries=0;handleUtterance(final)}
     else if(state==="listening"){if(++retries<=2)setTimeout(listen,400);
-      else{retries=0;speak("Main sun rahi hoon. Kuch bolo, maslan price kya hai, ya order karna hai.")}}
+      else{retries=0;speak(memory.lang==="en"?"I am listening. Say something, for example, what is the price?":"Main sun rahi hoon. Kuch bolo, maslan price kya hai.")}}
   };
   try{rec.start()}catch(_){setTimeout(listen,500)}
 }
@@ -327,11 +336,16 @@ function detectLang(raw){
   const t=(raw||"").trim(); if(!t) return memory.lang||"roman";
   if(/[\u0600-\u06FF]/.test(t)) return "ur";
   const words=t.toLowerCase().replace(/[^a-z\s]/g," ").split(/\s+/).filter(Boolean);
-  if(words.length<=2) return memory.lang||"roman"; // greeting/ack/number: stay
-  const romanHits=words.filter(w=>ROMAN_WORDS.includes(w)).length;
-  const enHits=words.filter(w=>/^(the|a|an|i|you|what|how|much|is|are|want|need|please|can|could|my|me|for|to|and|price|delivery|order|book|video|design|hello|hi|thanks)$/.test(w)).length;
-  if(romanHits>=2&&romanHits>=enHits-1) return "roman";
-  if(enHits>=2) return "en";
+  if(!words.length) return memory.lang||"roman";
+  if(/^(hello|hi|hey)$/.test(words[0])) return "en";
+  if(/^(salam|assalamualaikum|assalamu)$/.test(words[0])) return "roman";
+  const strongRoman="mera meri mujhe mujhi karna karni karwana karwani chahiye batao bata dein hai hain nahi kab kaise kaisay kitne kitna kitni wala wali chahte theek acha haan bolo suno naam shukriya kya mein se ko ka ki ke aur bhi ho hoga milega chahiye".split(" ");
+  const strongEn="the a an i you what how much many is are want need please can could my me for to and hello hi thanks thank your this that with from will would do does".split(" ");
+  const r=words.filter(w=>strongRoman.includes(w)).length;
+  const e=words.filter(w=>strongEn.includes(w)).length;
+  if(r>e) return "roman";
+  if(e>r) return "en";
+  if(words.length<=2) return memory.lang||"roman";
   return memory.lang||"roman";
 }
 const L={
@@ -346,7 +360,7 @@ const L={
   kept:"Theek hai, form bhara hua mehfooz hai. Jab dil chahay mukammal kar lena.",
   thanks:n=>"Bohat shukriya"+(n?", "+n:"")+". Kuch aur chahiye to bas bolo.",
   stop:"Theek hai, baat band karti hoon. Jab chahiye ho, dobara dabana.",
-  price:()=>null,unknown:"Ye baat main Aleeza se confirm karke bata sakti hoon. Price, delivery ya booking poochh lo, ya WhatsApp par baat kar lo."},
+  price:()=>"Bilkul. "+D.services.map(s=>s.name+" "+money(s.price)+" "+s.unit+", delivery "+s.delivery).join(". ")+". Kaun si chahiye?",unknown:"Ye baat main Aleeza se confirm karke bata sakti hoon. Price, delivery ya booking poochh lo, ya WhatsApp par baat kar lo."},
  en:{greet:n=>n?`Hello, ${n}. Welcome back. What would you like today?`:"Hello, welcome. I am Aleeza's assistant. Would you like a video edit, or a design?",
   filler:["Got it, one moment.","Hmm, okay.","Sure, let me check."],back:"Mm-hm, I'm listening…",
   svcAsk:"Which service would you like? TikTok editing, Reels, a poster, a logo, or the social pack?",
@@ -400,7 +414,50 @@ function fillForm(){
   if(memory.req)$("fReq").value=memory.req;
   if(typeof summary==="function")summary();
 }
-function brain(raw){
+function faqReply(q){
+  const lang=memory.lang;
+  const svc=D.services.map(s=>s.name+" "+money(s.price)+" "+s.unit+", delivery "+s.delivery).join(lang==="ur"?"۔ ":". ");
+  if(/deliver|kitne din|time|kab mile|delivery time|ڈیلیوری/.test(q))
+    return lang==="en"?"TikTok and Reels take 1 to 2 days. A poster takes 1 day, a logo 2 to 3 days, and the social pack 3 to 4 days."
+      :lang==="ur"?"ٹک ٹاک اور ریلز عام طور پر 1 سے 2 دن میں تیار ہو جاتی ہیں۔ پوسٹر 1 دن، لوگو 2 سے 3 دن، اور سوشل پیک 3 سے 4 دن لگتا ہے۔"
+      :"TikTok aur Reels aam tor par 1 se 2 din mein tayyar ho jati hain. Poster 1 din, logo 2 se 3 din, aur social pack 3 se 4 din lagta hai.";
+  if(/trx|payment|pay|jazzcash|easypaisa|bank|ادائیگی/.test(q))
+    return lang==="en"?"After payment, add the transaction ID and the original screenshot in the booking form. Aleeza will verify it. The same screenshot cannot be used again."
+      :lang==="ur"?"ادائیگی کے بعد بکنگ فارم میں ٹرانزیکشن آئی ڈی اور اصل اسکرین شاٹ لگائیے۔ علیزہ تصدیق کرے گی۔ وہی اسکرین شاٹ دوبارہ استعمال نہیں ہو سکتا۔"
+      :"Payment ke baad booking form mein transaction ID aur asal screenshot lagana hai. Phir Aleeza payment verify karegi. Wahi screenshot dobara use nahi ho sakta.";
+  if(/drive|raw|upload|link|ویڈیو بھیج/.test(q))
+    return lang==="en"?"Put the raw video on Google Drive, set sharing to anyone with the link, then paste the Drive link in the booking form. You can also add a reference video link."
+      :lang==="ur"?"خام ویڈیو گوگل ڈرائیو پر رکھیں، شیئرنگ لنک والے ہر شخص کے لیے کھولیں، پھر بکنگ فارم میں ڈرائیو لنک لگا دیں۔ حوالہ ویڈیو کا لنک بھی دے سکتے ہیں۔"
+      :"Raw video Google Drive par rakho, sharing anyone with the link karo, phir booking form mein Drive link dal do. Reference video ka link bhi de sakte ho.";
+  if(/software|capcut|premiere|photoshop|illustrator/.test(q))
+    return lang==="en"?"Aleeza works in CapCut, Photoshop, Illustrator and Premiere Pro."
+      :lang==="ur"?"علیزہ کیپ کٹ، فوٹوشاپ، السٹریٹر اور پریمیئر پرو میں کام کرتی ہے۔"
+      :"Aleeza CapCut, Photoshop, Illustrator aur Premiere Pro mein kaam karti hai.";
+  if(/custom|کسٹم/.test(q))
+    return lang==="en"?"Custom editing or design is available. Choose the custom service and write everything in the requirements. Aleeza will confirm first."
+      :lang==="ur"?"کسٹم ایڈیٹنگ یا ڈیزائن ہو سکتا ہے۔ کسٹم سروس منتخب کر کے ضروریات میں سب لکھ دیں، علیزہ پہلے تصدیق کرے گی۔"
+      :"Custom editing ya design ho sakta hai. Custom service chuno aur requirements mein sab likh do, Aleeza pehle confirm karegi.";
+  if(/whatsapp|number|contact|رابطہ/.test(q)&&!/mera|my/.test(q))
+    return lang==="en"?"Tap the WhatsApp button on the side and a ready message will open."
+      :lang==="ur"?"سائیڈ پر واٹس ایپ بٹن دبائیے، تیار پیغام کھل جائے گا۔"
+      :"Side par WhatsApp wala button hai, aik tap mein message tayyar mil jayega.";
+  return null;
+}
+function guideText(id){
+  const lang=memory.lang;
+  const G={
+   services:{roman:"Ye rahi services. Jo pasand aaye, us par tap karo, booking mein wohi select ho jayegi.",en:"Here are the services. Tap the one you like and it will be selected in booking.",ur:"یہ رہی سروسز۔ جو پسند آئے اس پر ٹیپ کریں، بکنگ میں وہی منتخب ہو جائے گی۔"},
+   work:{roman:"Ye raha work wala hissa. Har category ka sample yahan hai.",en:"Here is the work section. Samples for every category are here.",ur:"یہ رہا کام والا حصہ۔ ہر قسم کا نمونہ یہاں ہے۔"},
+   book:{roman:"Payment yahan clear hoga. Pehle method chuno, phir transaction ID aur asal screenshot lagao, phir order bhejo.",en:"Payment is completed here. Choose a method, add the transaction ID and original screenshot, then send the order.",ur:"ادائیگی یہاں مکمل ہوگی۔ پہلے طریقہ منتخب کریں، پھر ٹرانزیکشن آئی ڈی اور اصل اسکرین شاٹ لگائیں، پھر آرڈر بھیجیں۔"},
+   how:{roman:"Ye raha poora process, chaar asaan step mein.",en:"Here is the full process in four easy steps.",ur:"یہ رہا پورا عمل، چار آسان مرحلوں میں۔"},
+   faq:{roman:"Ye rahe aksar sawal, jawab saath likhay hain.",en:"Here are the common questions with answers.",ur:"یہ رہے عام سوالات، جواب ساتھ لکھے ہیں۔"},
+   contact:{roman:"Contact yahan hai. WhatsApp, TikTok ya booking, jo asaan lage chuno.",en:"Contact options are here. Choose WhatsApp, TikTok or booking.",ur:"رابطہ یہاں ہے۔ واٹس ایپ، ٹک ٹاک یا بکنگ منتخب کریں۔"},
+   about:{roman:"Ye Aleeza ka taaruf hai, software aur kaam ka tareeqa yahan hai.",en:"This is Aleeza's introduction, with her software and way of working.",ur:"یہ علیزہ کا تعارف ہے، سافٹ ویئر اور کام کا طریقہ یہاں ہے۔"},
+   lab:{roman:"Hook Lab yahan hai. Niche chuno aur hook try karo.",en:"Hook Lab is here. Choose a niche and try a hook.",ur:"ہک لیب یہاں ہے۔ شعبہ منتخب کریں اور ہک آزمائیں۔"}
+  };
+  return (G[id]||G.services)[lang]||(G[id]||G.services).roman;
+}
+function brain(raw,forMode){ const inVoice=forMode==="voice";
   const q=raw.toLowerCase().trim();
   memory.lang=detectLang(raw);localStorage.setItem("aleeza_lang",memory.lang);
   memory.turns.push(raw);
@@ -420,7 +477,7 @@ function brain(raw){
     const digits=raw.replace(/[^\d]/g,"").replace(/^92/,"0");
     if(/^03\d{9}$/.test(digits)){memory.phone=digits;memory.step="req";fillForm();
       return T().reqAsk}
-    return "Number theek nahi laga. 03 se shuru hone wala 11 digit ka number dobara bolo.";
+    return memory.lang==="en"?"That number does not look right. Please say an 11 digit number starting with 03.":memory.lang==="ur"?"نمبر ٹھیک نہیں لگا۔ 03 سے شروع ہونے والا 11 ہندسوں کا نمبر دوبارہ بتائیے۔":"Number theek nahi laga. 03 se shuru hone wala 11 digit ka number dobara bolo.";
   }
   if(memory.step==="req"){
     memory.req=raw.slice(0,2000);memory.step="confirm";fillForm();
@@ -429,9 +486,8 @@ function brain(raw){
   if(memory.step==="confirm"){
     memory.step=null;
     if(/haan|han|yes|ok|theek|khol|ہاں|جی/.test(q)){
-      document.querySelector('[data-close="aiPop"]')?.click();
-      location.hash="book";toast("Form tayyar hai, Drive link aur payment lagao");
-      return "Booking khul gayi hai. Drive link aur payment ki details lagao, phir order bhejo. Kuch aur chahiye to bolo.";
+      closePops();location.hash="book";toast("Form tayyar hai, Drive link aur payment lagao");
+      return T().opened;
     }
     return T().kept;
   }
@@ -444,64 +500,56 @@ function brain(raw){
   }
   if(/mera naam|my name/.test(q)){
     memory.name=raw.replace(/mera naam|my name is|hai/gi,"").trim().slice(0,60);
-    return "Yaad kar liya, "+memory.name+". Batao, kya karwana hai?";
+    return memory.lang==="en"?"Got it, "+memory.name+". What would you like?":memory.lang==="ur"?"یاد کر لیا، "+memory.name+"۔ بتائیے، کیا کروانا ہے؟":"Yaad kar liya, "+memory.name+". Batao, kya karwana hai?";
   }
+  if(/^(hello|hi|hey|salam|assalamualaikum|السلام)/.test(q))
+    return memory.lang==="en"?"Hello! Video edit or design, what would you like? I can also tell you the price."
+      :memory.lang==="ur"?"وعلیکم السلام! ویڈیو ایڈٹ یا ڈیزائن، کیا کروانا ہے؟"
+      :"Walaikum assalam! Video edit ya design, kya karwana hai? Price bhi bata deti hoon.";
   if(/shukriya|thanks|thank|شکریہ/.test(q))return T().thanks(memory.name);
   if(/band|ruk|stop|bas karo|بند/.test(q)){setTimeout(stopAgent,800);return T().stop}
   if(/services?|service dikhao|kya kya|options/.test(q)&&!/price|kitne/.test(q))
-    return guideTo("services","Ye rahi services. Jo pasand aaye, us par tap karo, booking mein wohi select ho jayegi.");
+    return inVoice?guideTo("services",guideText("services")):guideText("services");
   if(/work|sample|portfolio|kaam dikhao/.test(q))
-    return guideTo("work","Ye raha work wala hissa. Har category ka sample yahan hai.");
+    return inVoice?guideTo("work",guideText("work")):guideText("work");
   if(/payment|pay|trx|jazzcash|easypaisa|bank|paisa/.test(q)&&memory.step!=="confirm")
-    return guideTo("book","Payment yahan clear hoga. Pehle method chuno, phir transaction ID aur asal screenshot lagao, phir order bhejo.");
+    return inVoice?guideTo("book",guideText("book")):guideText("book");
   if(/track|status|order kahan/.test(q))
-    return guideTo("book","Order track yahan hai. Order number aur WhatsApp number dalo, status nazar aa jayega.");
+    return inVoice?guideTo("book",guideText("book")):guideText("book");
   if(/process|kaise chalta|steps|tareeqa/.test(q))
-    return guideTo("how","Ye raha poora process, chaar asaan step mein.");
+    return inVoice?guideTo("how",guideText("how")):guideText("how");
   if(/faq|sawal|question/.test(q))
-    return guideTo("faq","Ye rahe aksar sawal, jawab saath likhay hain.");
+    return inVoice?guideTo("faq",guideText("faq")):guideText("faq");
   if(/contact|whatsapp|baat karni/.test(q))
-    return guideTo("contact","Contact yahan hai. WhatsApp, TikTok ya booking, jo asaan lage chuno.");
+    return inVoice?guideTo("contact",guideText("contact")):guideText("contact");
   if(/about|aleeza kon|tum kon/.test(q))
-    return guideTo("about","Ye Aleeza ka taaruf hai, software aur kaam ka tareeqa yahan hai.");
+    return inVoice?guideTo("about",guideText("about")):guideText("about");
   if(/hook lab|hook try/.test(q))
-    return guideTo("lab","Hook Lab yahan hai. Niche chuno aur hook try karo.");
-  if(/price|charge|rate|kitne|cost|قیمت|کتنے/.test(q)&&T().price()){guideTo("services","Prices services mein saaf likhi hain.");return T().price()}
+    return inVoice?guideTo("lab",guideText("lab")):guideText("lab");
+  if(/price|charge|rate|kitne|cost|قیمت|کتنے/.test(q)){if(inVoice){guideTo("services",guideText("services"));
+      return memory.lang==="en"?"Prices start from PKR 800. TikTok editing is PKR 1,500 per video. All prices are shown in services."
+        :memory.lang==="ur"?"قیمتیں 800 روپے سے شروع ہیں۔ ٹک ٹاک ایڈیٹنگ 1500 روپے فی ویڈیو ہے۔ تمام قیمتیں سروسز میں لکھی ہیں۔"
+        :"Prices 800 rupay se shuru hain. TikTok editing 1500 rupay per video hai. Saari prices services mein likhi hain."}
+    return T().price()}
+  const faq=faqReply(q); if(faq)return faq;
   if(memory.lang!=="roman")return T().unknown;
   return answer(raw); // existing trained FAQ brain (Roman Urdu)
 }
 function handleUtterance(text){
-  if(!text)return;
-  meSay(text);setState("thinking");
-  const reply=brain(text);
-  // Bolna short turns: awaz mein max 2 jumlay, poora jawab chat mein.
+  if(!text||mode!=="voice")return;
+  caption("“"+text+"”");setState("thinking");
+  const reply=brain(text,"voice");
   const short=reply.split(/(?<=[.!?؟])\s+/).slice(0,2).join(" ");
-  const filler=T().filler[fillerIdx++%T().filler.length];
-  // Latency filler bola bhi jaye: khamoshi ki jagah "Acha, aik second…"
-  // phir asal jawab, bilkul insani turn-taking jaisa.
-  botSaySilent(reply);
-  if(speakOn&&"speechSynthesis" in window){
-    const token=++speakToken;caption(filler);
-    const v=bestVoice();const u=new SpeechSynthesisUtterance(filler);
-    if(v){u.voice=v;u.lang=v.lang}
-    u.rate=(parseFloat($("speedSel").value)||0.97)+0.03;
-    u.pitch=$("voiceSel").value==="male"?0.95:1.03;
-    let done=false;const go=()=>{if(done||token!==speakToken)return;done=true;
-      setTimeout(()=>speak(short),90)};
-    u.onend=go;u.onerror=go;speechSynthesis.cancel();speechSynthesis.speak(u);
-    setTimeout(go,1600); // filler atak jaye to jawab na rukay
-  }else setTimeout(()=>speak(short),180);
+  speak(short); // Voice sirf voice: chat log mein kuch nahi
 }
-function botSaySilent(text){
-  const log=$("chatLog");log.append(el("div","msg bot",text));log.scrollTop=log.scrollHeight;
-}
+function botSaySilent(text){const log=$("chatLog");log.append(el("div","msg bot",text));while(log.children.length>24)log.firstChild.remove();log.scrollTop=log.scrollHeight}
 
 // --- Start / stop ---
 function setTalkUI2(){
   const b=$("talkBtn");b.classList.toggle("live",active);
   b.textContent=active?"■ Baat band karo":"🎙 Baat karo";
   $("talkHint").textContent=active?"Main sun rahi hoon. Beech mein bol sakte ho, main ruk jaungi.":
-    "Aik tap karo, bolo, jawab suno. Likhna ho to neeche likh bhi sakte ho.";
+    "Aik tap karo, bolo, jawab suno.";
 }
 function stopAgent(){
   active=false;speakToken++;
@@ -511,10 +559,12 @@ function stopAgent(){
 }
 function startAgent(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){caption("Is browser mein voice baat nahi hoti. Likh kar poochho, jawab waisa hi milega.");$("chatIn").focus();return}
+  if(!SR){caption("Is browser mein voice nahi hai. Chat tab mein likh kar poochho.");return}
   active=true;setSound(true);setTalkUI2();
-  const greet=T().greet(memory.name);
-  botSaySilent(greet);speak(greet);
+  if(window.__aleezaGreeted){listen();return}
+  window.__aleezaGreeted=true;
+  const greet=memory.lang==="en"?"Hello! Video edit or design?":"Assalamualaikum! Video edit ya design, kya karwana hai?";
+  caption(greet);speak(greet);
 }
 $("talkBtn").onclick=()=>active?stopAgent():startAgent();
 $("orb").onclick=()=>active?stopAgent():startAgent();
@@ -523,21 +573,32 @@ $("aiFab").onclick=e=>{
   if(e.target.closest(".pillX")){e.stopPropagation();closePops();aiFab.classList.add("pillHidden");
     if(typeof toast==="function")toast("Voice pill chhupa diya. AI se poochho button se wapis khulega");return}
   if($("aiPop").classList.contains("open")){closePops();return}
-  openPop("aiPop");startAgent();
+  openPop("aiPop");setMode("chat");
 };
 $("waFab").onclick=()=>{if($("waPop").classList.contains("open"))closePops();else openPop("waPop")};
 const heroChatBtn=$("heroChat");if(heroChatBtn)heroChatBtn.onclick=()=>{
- aiFab.classList.remove("pillHidden");openPop("aiPop");startAgent()};
+ aiFab.classList.remove("pillHidden");openPop("aiPop");setMode("chat")};
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>{
   if(b.dataset.close==="aiPop")stopAgent();
 }));
 // Typed chat also uses memory brain
 window.sendChat=function(onDone){
-  const inp=$("chatIn"),v=inp.value.trim();if(!v)return;inp.value="";meSay(v);
-  setState("thinking");
-  setTimeout(()=>{const r=brain(v);botSaySilent(r);caption(r);
-    if(speakOn)speak(r);else setState("idle");if(onDone)onDone()},280);
+  const inp=$("chatIn"),v=inp.value.trim();if(!v){if(onDone)onDone();return}inp.value="";meSay(v);
+  // Chat sirf chat: no speak, no caption, no voice state. Jawab usi language mein.
+  setTimeout(()=>{botSaySilent(brain(v,"chat"));if(onDone)onDone()},280);
 };
-window.__voiceAgent={brain,memory,detectLang,setState,stopAgent,startAgent,guideTo,closePops,openPop,minimizePop,
-  prosodyChunks,prosodyFor,rankVoice,bestVoice,speak,get state(){return state}};
+function setMode(m){
+  mode=m==="voice"?"voice":"chat";
+  $("tabChat").classList.toggle("on",mode==="chat");
+  $("tabVoice").classList.toggle("on",mode==="voice");
+  $("chatPane").hidden=mode!=="chat";
+  $("voicePane").hidden=mode!=="voice";
+  if(mode==="chat"){stopAgent();caption("");setTimeout(()=>$("chatIn").focus(),50)}
+  else{caption("");setState("idle")}
+}
+$("tabChat").onclick=()=>setMode("chat");
+$("tabVoice").onclick=()=>setMode("voice");
+setMode("chat");
+window.__voiceAgent={brain,memory,detectLang,setState,stopAgent,startAgent,setMode,guideTo,closePops,openPop,minimizePop,
+  prosodyChunks,prosodyFor,rankVoice,bestVoice,speak,get state(){return state},get mode(){return mode}};
 })();
