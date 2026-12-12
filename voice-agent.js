@@ -95,6 +95,7 @@ body{padding-bottom:86px}
 .micMeter .bar:nth-child(3){height:23px}.micMeter .bar:nth-child(4){height:30px}
 .micMeter .bar.on{background:var(--lime,#c8f169)}
 .micMeter .bar.on.hot{background:#ff5c39}
+#voiceState{display:none!important}
 .micLbl{text-align:center;font-size:12px;font-weight:800;color:var(--mut,#6d6154);min-height:1.2em}
 `;
 document.head.append(style);
