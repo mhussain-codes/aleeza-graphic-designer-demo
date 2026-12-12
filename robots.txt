@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://aleeza-designer-demo.vercel.app/sitemap.xml

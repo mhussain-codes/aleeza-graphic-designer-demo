@@ -1,0 +1,15 @@
+# Aleeza Studio
+> Aleeza is a graphic designer and video editor in Pakistan. She edits TikTok videos, Instagram Reels and YouTube Shorts, and designs posters, thumbnails and logos.
+
+## Services
+- TikTok Video Editing: hooks, captions, cuts, sound sync
+- Reels and Shorts Editing
+- Poster and Thumbnail Design
+- Logo Design
+- Social Media Pack
+- Custom Editing and Design
+
+## How ordering works
+Choose a service, share a Google Drive link with raw files, write requirements, pay via Easypaisa, JazzCash or bank transfer, share the TRX ID for verification, then track the order by order number.
+
+Note: this is a demo site by Hussain Web Solutions. Prices and payment details are placeholders until Aleeza confirms them.

@@ -1,0 +1,543 @@
+// Aleeza Voice Agent v11 clean UX + Bolna-level prosody — browser demo, no API key in frontend.
+// v10: best-voice ranking per language/gender, clause chunking, breathing
+// pauses, pitch/rate micro-variation, emphasis, caption sync, latency filler.
+// Principles (ChatGPT Voice / ElevenLabs / Vapi / Retell / Hume research):
+// low latency feel, clear turn-taking, barge-in, visible states, captions,
+// conversation memory, graceful error recovery, confirm before action.
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const style=document.createElement("style");
+style.textContent=`
+.orbWrap{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 14px 4px}
+.orb{width:74px;height:74px;border-radius:50%;border:3px solid var(--ink,#191410);background:radial-gradient(circle at 35% 30%,#eaffb0,#c8f169 55%,#8fd14f);transition:transform .25s,box-shadow .25s;cursor:pointer}
+.orb.listening{animation:orbPulse 1.1s ease-in-out infinite;box-shadow:0 0 0 10px rgba(200,241,105,.35)}
+.orb.thinking{background:radial-gradient(circle at 35% 30%,#ffe9b0,#ffb03a 60%,#ff5c39)}
+.orb.speaking{animation:orbTalk .45s ease-in-out infinite alternate;box-shadow:0 0 0 12px rgba(255,92,57,.28)}
+@keyframes orbPulse{50%{transform:scale(1.12)}}
+@keyframes orbTalk{from{transform:scale(1)}to{transform:scale(1.09)}}
+@media (prefers-reduced-motion:reduce){.orb{animation:none!important}}
+.stateLbl{font-weight:800;font-size:.92rem}
+.caption{min-height:1.4em;text-align:center;font-size:.95rem;opacity:.85;padding:0 16px}
+.speedRow{display:flex;gap:8px;align-items:center;padding:0 14px 8px;font-size:.9rem}
+.speedRow select{padding:6px;border-radius:10px}
+/* v12 side AI button, no center pill, no spinning */
+#aiFab{position:fixed;right:16px;bottom:86px;z-index:70;width:58px;height:58px;border-radius:50%;
+ display:grid;place-items:center;background:var(--violet,#7c5cff);color:#fff;border:2px solid var(--line,#191410);
+ box-shadow:4px 4px 0 var(--ink,#191410);font-size:24px;cursor:pointer;padding:0}
+#aiFab .talkPillText,#aiFab .waveRibbons,#aiFab .pillX{display:none!important}
+.micOrb{display:grid;place-items:center}
+.orb::before{content:none!important}
+@media(max-width:700px){#aiFab{right:12px;bottom:82px}}
+/* v11: close hamesha nazar aaye, panel screen se bahar na jaye, mobile saaf */
+.sideTools{z-index:76!important;pointer-events:none}.sideTools>*{pointer-events:auto}
+.pop{position:fixed!important;right:16px;bottom:92px;z-index:75;width:min(390px,calc(100vw - 24px));
+ max-height:calc(100dvh - 112px);overflow:hidden}
+.pop.open{display:flex!important;flex-direction:column}
+.popHead{position:sticky;top:0;z-index:3;flex:0 0 auto;gap:8px;padding:10px 12px 10px 18px}
+.popHead>span{margin-right:auto}
+.popBtn{min-width:48px;min-height:48px;border:2px solid rgba(255,255,255,.85)!important;border-radius:14px;
+ background:rgba(255,255,255,.16)!important;color:#fff;font:inherit;font-weight:900;cursor:pointer;padding:0 12px}
+.popBtn.closeBtn{background:#fff!important;color:#171310!important;white-space:nowrap;font-size:14px}
+.popBtn:active{transform:scale(.96)}
+.chatLog{flex:1 1 auto;min-height:70px;max-height:none!important;overscroll-behavior:contain}
+.talkWrap,.voiceRow,.speedRow,.chatRow,.chips{flex:0 0 auto}
+#popBackdrop{position:fixed;inset:0;background:rgba(23,19,16,.38);z-index:74;display:none}
+#popBackdrop.open{display:block}
+#stickyOrder{position:fixed;left:16px;bottom:18px;z-index:69;border:2px solid var(--line,#191410);
+ background:var(--lime,#c8f169);color:var(--ink,#191410);border-radius:999px;padding:14px 18px;
+ font:inherit;font-weight:900;cursor:pointer;box-shadow:4px 4px 0 var(--ink,#191410)}
+#waFab{position:fixed;right:16px;bottom:18px;z-index:69}
+#aiFab .pillX{margin-left:2px;width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;
+ background:#efe4d2;font-weight:900;font-size:17px}
+#aiFab.pillHidden{display:none!important}
+.paySteps{margin-top:14px;border:2px dashed #c9b995;border-radius:14px;padding:12px 14px;background:#fff}
+.paySteps ol{margin:8px 0 0;padding-left:20px;line-height:1.65;color:var(--mut,#6d6154);font-weight:650}
+.guideGlow{outline:4px solid var(--coral,#ff5c39)!important;outline-offset:6px;border-radius:24px;
+ transition:outline-color .3s}
+body{padding-bottom:86px}
+@media(max-width:700px){
+ .pop{left:10px;right:10px;bottom:82px;width:auto;max-height:calc(100dvh - 96px);border-radius:22px}
+ .orbWrap{padding:8px 12px 0}.orb{width:54px;height:54px}.talkWrap{padding:8px 12px 2px}
+ .talkBtn{padding:12px}.chatLog{padding:10px}.voiceRow,.speedRow{padding-left:12px;padding-right:12px}
+ #stickyOrder{left:10px;bottom:12px;padding:13px 14px;font-size:14px}
+ 
+ #aiFab .talkPillText small{display:none}#aiFab .micOrb{width:40px;height:40px;flex-basis:40px}
+ #waFab{right:12px;bottom:14px;width:58px;height:58px;padding:0;border-radius:50%;display:grid;place-items:center}#waFab span{display:none}
+ .hero{padding-top:38px}.stats{display:none}.scrubRow{margin-top:18px}
+ footer{padding-bottom:96px}
+}
+@media(max-width:430px){#stickyOrder{font-size:13px;padding:12px 11px}
+ }
+`;
+document.head.append(style);
+
+// --- UI injection ---
+const talkWrap=document.querySelector(".talkWrap");
+const orbWrap=document.createElement("div");orbWrap.className="orbWrap";
+orbWrap.innerHTML='<button class="orb" id="orb" type="button" aria-label="Voice agent"></button>'+
+ '<div class="stateLbl" id="stateLbl" role="status">Baat karne ke liye dabao</div>'+
+ '<div class="caption" id="caption" aria-live="polite"></div>';
+talkWrap.prepend(orbWrap);
+const speedRow=document.createElement("div");speedRow.className="speedRow";
+speedRow.innerHTML='<label for="speedSel" style="margin:0">Speed</label>'+
+ '<select id="speedSel"><option value="0.88">Aahista</option><option value="0.97" selected>Natural</option><option value="1.08">Tez</option></select>'+
+ '<span class="hint">Bolte hue beech mein bol sakte ho, main ruk jaungi</span>';
+document.querySelector(".voiceRow").after(speedRow);
+$("speedSel").value=localStorage.getItem("aleeza_speed")||"0.97";
+$("speedSel").onchange=e=>localStorage.setItem("aleeza_speed",e.target.value);
+// Bolna-level floating talk pill: one tap = open + talk, any language.
+const aiFab=$("aiFab");
+aiFab.innerHTML='<span class="micOrb" aria-hidden="true">✦</span>';
+
+aiFab.setAttribute("aria-label","AI assistant kholo, chat ya voice");aiFab.title="AI Assistant";
+// v11 obvious close/minimize, backdrop, sticky order, pill dismiss
+const backdrop=document.createElement("div");backdrop.id="popBackdrop";backdrop.setAttribute("aria-hidden","true");
+document.body.append(backdrop);
+const stickyOrder=document.createElement("button");stickyOrder.id="stickyOrder";stickyOrder.type="button";
+stickyOrder.textContent="Order karo →";stickyOrder.setAttribute("aria-label","Booking par jao");
+document.body.append(stickyOrder);
+stickyOrder.onclick=()=>{closePops();document.getElementById("book").scrollIntoView({behavior:"smooth"});
+ setTimeout(()=>document.getElementById("fService").focus({preventScroll:true}),650)};
+document.querySelectorAll(".pop").forEach(pop=>{
+ const head=pop.querySelector(".popHead");if(!head)return;
+ const old=head.querySelector("[data-close]");if(old)old.remove();
+ const min=document.createElement("button");min.type="button";min.className="popBtn";min.textContent="−";
+ min.setAttribute("aria-label","Chhota karo");min.title="Chhota karo";
+ const close=document.createElement("button");close.type="button";close.className="popBtn closeBtn";
+ close.textContent="Band karo ×";close.setAttribute("aria-label","Band karo");
+ min.onclick=()=>minimizePop(pop.id);close.onclick=()=>closePops();
+ head.append(min,close);
+ pop.setAttribute("aria-modal","false");
+});
+const pillX=document.createElement("span");pillX.className="pillX";pillX.textContent="×";
+pillX.setAttribute("aria-hidden","true");pillX.title="Pill chhupao";aiFab.append(pillX);
+let popHistory=false,popClosing=false;
+function openPop(id){
+ document.querySelectorAll(".pop").forEach(p=>p.classList.toggle("open",p.id===id));
+ backdrop.classList.add("open");aiFab.classList.remove("pillHidden");
+ if(!popHistory){try{history.pushState({aleezaPop:id},"",location.href);popHistory=true}catch(e){}}
+ const c=document.querySelector("#"+id+" .closeBtn");if(c)c.focus({preventScroll:true});
+}
+function closePops(fromBack){
+ const wasOpen=!!document.querySelector(".pop.open");
+ document.querySelectorAll(".pop").forEach(p=>p.classList.remove("open"));
+ backdrop.classList.remove("open");
+ if(typeof stopAgent==="function")stopAgent();
+ if(wasOpen&&popHistory&&!fromBack&&!popClosing){popClosing=true;history.back();
+  setTimeout(()=>{popClosing=false},350)}
+ if(fromBack)popHistory=false;
+}
+function minimizePop(id){
+ document.getElementById(id)?.classList.remove("open");backdrop.classList.remove("open");
+ if(popHistory){popClosing=true;history.back();setTimeout(()=>{popClosing=false},350)}
+ const title=document.getElementById("talkPillTitle");
+ if(title&&id==="aiPop")title.textContent="Baat jaari rakho";
+ aiFab.focus({preventScroll:true});
+}
+backdrop.onclick=()=>closePops();
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&document.querySelector(".pop.open")){e.preventDefault();closePops()}
+});
+addEventListener("popstate",()=>{if(document.querySelector(".pop.open"))closePops(true);popHistory=false});
+window.__closePops=closePops;window.__openPop=openPop;window.__minimizePop=minimizePop;
+
+
+// --- State machine ---
+let state="idle"; // idle | listening | thinking | speaking
+let active=false, rec=null, retries=0, speakToken=0;
+const memory={name:"",service:null,phone:"",req:"",step:null,turns:[],lang:localStorage.getItem("aleeza_lang")||"roman"};
+function setState(s,label){
+  state=s;const orb=$("orb");orb.className="orb"+(s==="idle"?"":" "+s);
+  $("stateLbl").textContent=label||({idle:"Baat karne ke liye dabao",listening:"Sun rahi hoon… bolo",
+    thinking:"Soch rahi hoon…",speaking:"Bol rahi hoon… beech mein bol sakte ho"})[s];
+  document.body.classList.toggle("voice-live",s!=="idle");
+  $("aiFab").classList.toggle("live",s!=="idle");
+  if(typeof voiceState==="function")voiceState(s==="idle"?"":$("stateLbl").textContent);
+}
+function caption(t){$("caption").textContent=t||""}
+
+// --- v10 prosody engine: Bolna demo jaisi natural delivery, browser max ---
+// Research: Bolna natural is latency + turn-taking + short turns + fillers,
+// asal timbre server neural TTS ka hai. Browser mein best voice chunna,
+// clause chunks, saans walay pauses aur halki pitch harkat sab se zyada
+// farq dalti hai. SSML browser nahi samajhta, punctuation hi prosody hai.
+const FEMALE_NAMES=/swara|neerja|aria|jenny|samantha|zira|priya|veena|heera|ananya|kavya|google.*(hindi|हिन्दी|urdu|اردو|us english|uk english.*female)|microsoft.*(swara|neerja|aria|jenny)/i;
+const MALE_NAMES=/prabhat|madhur|hemant|ravi|guy|christopher|david|daniel|arjun|google.*(uk english male)|microsoft.*(prabhat|guy|christopher)/i;
+function rankVoice(v){
+  const want=$("voiceSel").value, lang=memory.lang||"roman";
+  const name=v.name||"", vl=(v.lang||"").toLowerCase();let n=0;
+  // Language match: urdu script ko ur, roman ko hi/ur (Roman Urdu ki awaz
+  // Hindi neural par sab se natural), english ko en.
+  if(lang==="ur"){if(vl.startsWith("ur"))n+=70;else if(vl.startsWith("hi"))n+=45;else if(vl.startsWith("en"))n+=10}
+  else if(lang==="en"){if(vl==="en-us")n+=60;else if(vl.startsWith("en-gb"))n+=50;else if(vl.startsWith("en"))n+=40}
+  else{if(vl.startsWith("ur"))n+=65;else if(vl.startsWith("hi"))n+=60;else if(vl==="en-in")n+=35;else if(vl.startsWith("en"))n+=15}
+  // Neural/natural engines robotic local voices se bohat behtar.
+  if(/natural|neural/i.test(name))n+=35;
+  if(/google/i.test(name))n+=22;
+  if(/microsoft/i.test(name))n+=18;
+  if(/siri|premium|enhanced/i.test(name))n+=25;
+  if(!v.localService)n+=8; // network neural aksar behtar
+  if(/espeak|compact|eloquence|novelty|whisper|zarvox|trinoids|bad news|good news|bells|boing|bubbles|cellos|organ|superstar/i.test(name))n-=80;
+  if(want==="female"){if(FEMALE_NAMES.test(name))n+=40;if(MALE_NAMES.test(name))n-=40}
+  if(want==="male"){if(MALE_NAMES.test(name))n+=40;if(FEMALE_NAMES.test(name))n-=40}
+  if(v.default)n+=3;
+  return n;
+}
+function bestVoice(){
+  if(!("speechSynthesis" in window))return null;
+  const vs=speechSynthesis.getVoices();if(!vs.length)return null;
+  return [...vs].sort((a,b)=>rankVoice(b)-rankVoice(a))[0];
+}
+// Clause chunking: jumla -> clause, har chunk ke baad natural pause (ms).
+function prosodyChunks(text){
+  const clean=spokenText(text).replace(/\s+/g," ").trim();
+  const sentences=clean.split(/(?<=[.!?؟…])\s+/).filter(Boolean);
+  const chunks=[];
+  for(const s of sentences){
+    const isQ=/[?؟]$/.test(s);
+    // Commas/semicolons/dashes aur conjunctions par clause todo,
+    // lekin bohat chhota tukra aglay se jor do (robotic na lage).
+    let clauses=s.split(/(?<=[,;:—–])\s+|\s+(?=(?:lekin|magar|aur phir|phir|but|and then|so)\b)/i).filter(Boolean);
+    const merged=[];for(const c of clauses){
+      if(merged.length&&merged[merged.length-1].replace(/[,;:—–]$/,"").split(/\s+/).length<3)
+        merged[merged.length-1]+=" "+c;else merged.push(c)}
+    clauses=merged;
+    clauses.forEach((c,ci)=>{
+      // Lamba clause lafzon par todo taake Chrome 15s cutoff na mare.
+      const words=c.split(/\s+/);let buf=[];
+      const flush=last=>{if(!buf.length)return;
+        chunks.push({text:buf.join(" "),
+          pause:last?(isQ?420:340):(/[,;:]$/.test(buf[buf.length-1])?170:150),
+          question:isQ&&last,emphasis:/\d|rupay|transaction|price|delivery/i.test(buf.join(" "))});
+        buf=[]};
+      for(const w of words){buf.push(w);if(buf.join(" ").length>85)flush(false)}
+      flush(ci===clauses.length-1);
+    });
+  }
+  // Har 2 chunks ke baad saans wala pause.
+  chunks.forEach((c,i)=>{if(i>0&&i%2===0)c.pause+=160});
+  return chunks;
+}
+// Deterministic halki harkat: har chunk pitch/rate thora badle, jumlay ke
+// akhir mein pitch halka neeche (declination), sawal par upar.
+function prosodyFor(chunk,i,total){
+  const baseRate=parseFloat($("speedSel").value)||0.97;
+  const male=$("voiceSel").value==="male";
+  const wobble=((i*37)%5-2)/2; // -1..1 deterministic
+  let rate=baseRate+wobble*0.018;
+  let pitch=(male?0.94:1.02)+wobble*0.014-(total>1?(i/(total-1))*0.03:0);
+  if(chunk.emphasis){rate-=0.05;pitch+=0.015} // number/price aahista, saaf
+  if(chunk.question)pitch+=0.075; // sawal ki awaz wazeh upar uthe
+  if(i===0)pitch+=0.02; // garam shuruaat
+  return{rate:Math.min(1.15,Math.max(0.8,rate)),pitch:Math.min(1.2,Math.max(0.8,pitch))};
+}
+let keepAlive=null;
+function speak(text,onDone){
+  const token=++speakToken;
+  if(!("speechSynthesis" in window)||!speakOn){caption(text);setState("idle");if(onDone)onDone();return}
+  speechSynthesis.cancel();
+  const chunks=prosodyChunks(text);
+  const v=bestVoice()||pickVoice();setState("speaking");
+  let i=0;
+  clearInterval(keepAlive);
+  keepAlive=setInterval(()=>{ // Chrome long-utterance cutoff workaround
+    if(token!==speakToken){clearInterval(keepAlive);return}
+    if(speechSynthesis.speaking&&!speechSynthesis.paused){speechSynthesis.pause();speechSynthesis.resume()}
+  },9000);
+  const next=()=>{
+    if(token!==speakToken){clearInterval(keepAlive);return}
+    if(i>=chunks.length){clearInterval(keepAlive);
+      caption(text);if(active)listen();else setState("idle");if(onDone)onDone();return}
+    const chunk=chunks[i];const p=prosodyFor(chunk,i,chunks.length);i++;
+    // Caption sync: jo chunk bol raha hai wahi highlight, baqi halka.
+    const cap=$("caption");cap.textContent="";
+    chunks.forEach((c,ci)=>{const sp=document.createElement("span");
+      sp.textContent=c.text+" ";sp.style.opacity=ci===i-1?"1":"0.45";
+      if(ci===i-1)sp.style.fontWeight="800";cap.append(sp)});
+    const u=new SpeechSynthesisUtterance(chunk.text);
+    if(v){u.voice=v;u.lang=v.lang}else u.lang=memory.lang==="en"?"en-US":"ur-PK";
+    u.rate=p.rate;u.pitch=p.pitch;u.volume=1;
+    let advanced=false;
+    const adv=()=>{if(advanced)return;advanced=true;
+      setTimeout(next,chunk.pause)}; // breathing pause
+    u.onend=adv;u.onerror=adv;
+    speechSynthesis.speak(u);
+  };
+  next();
+  if(active)bargeListen(token);
+}
+function bargeListen(token){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
+  try{
+    const r=new SR();r.lang=memory.lang==="en"?"en-US":"ur-PK";r.interimResults=true;r.continuous=false;
+    r.onresult=e=>{
+      const t=[...e.results].map(x=>x[0].transcript).join("").trim();
+      const wc=t.split(/\s+/).filter(Boolean).length;
+      const ack=/^(haan|han|ok|okay|acha|theek|ji|hmm|yes|جی|ہاں)[.!]?$/i.test(t);
+      if(wc>=3&&!ack&&token===speakToken){ // Bolna: 3 words = real barge-in
+        speakToken++;speechSynthesis.cancel();
+        caption("Theek hai, sun rahi hoon…");
+        try{r.stop()}catch(_){}
+        setTimeout(()=>{if(active)handleUtterance(t)},150);
+      }
+    };
+    r.onerror=()=>{};r.start();
+    setTimeout(()=>{try{r.stop()}catch(_){}},12000);
+  }catch(_){}
+}
+
+// --- Speech in ---
+function listen(){
+  if(!active)return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){setState("idle");caption("Is browser mein voice nahi hai, likh kar poochho.");return}
+  setState("listening");caption("");
+  rec=new SR();rec.lang=memory.lang==="en"?"en-US":"ur-PK";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  let final="";
+  rec.onresult=e=>{
+    const t=[...e.results].map(x=>x[0].transcript).join("");
+    caption(t.length>12?"“"+t+"”":T().back); // backchannel + live captions
+    if(e.results[e.results.length-1].isFinal)final=t.trim();
+  };
+  rec.onerror=e=>{
+    if(!active)return;
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+      active=false;setTalkUI2();setState("idle");
+      caption("Mic ki ijazat nahi mili. Browser settings se mic allow karo, ya likh kar poochho.");return;
+    }
+    if(++retries<=2){caption("Awaz saaf nahi aayi, dobara bolo…");setTimeout(listen,500)}
+    else{retries=0;speak("Maazrat, awaz samajh nahi aayi. Likh kar poochh lo, ya WhatsApp par baat kar lo.")}
+  };
+  rec.onend=()=>{
+    if(!active)return;
+    if(final){retries=0;handleUtterance(final)}
+    else if(state==="listening"){if(++retries<=2)setTimeout(listen,400);
+      else{retries=0;speak("Main sun rahi hoon. Kuch bolo, maslan price kya hai, ya order karna hai.")}}
+  };
+  try{rec.start()}catch(_){setTimeout(listen,500)}
+}
+
+
+// --- Bolna principles: matrix-language detection, same-language reply ---
+// Urdu script => ur, Roman Urdu function words => roman, else English.
+// Borrowed words / numbers / greetings alone never switch (Bolna rules 3a,6).
+const ROMAN_WORDS="mera meri mujhe mujhi karna karni karwana karwani chahiye batao bata dein hai hain nahi kab kaise kaisay kitne kitna wala wali chahte dil theek acha haan ji bolo suno naam number video edit design price delivery order booking shukriya assalamualaikum salam".split(" ");
+function detectLang(raw){
+  const t=(raw||"").trim(); if(!t) return memory.lang||"roman";
+  if(/[\u0600-\u06FF]/.test(t)) return "ur";
+  const words=t.toLowerCase().replace(/[^a-z\s]/g," ").split(/\s+/).filter(Boolean);
+  if(words.length<=2) return memory.lang||"roman"; // greeting/ack/number: stay
+  const romanHits=words.filter(w=>ROMAN_WORDS.includes(w)).length;
+  const enHits=words.filter(w=>/^(the|a|an|i|you|what|how|much|is|are|want|need|please|can|could|my|me|for|to|and|price|delivery|order|book|video|design|hello|hi|thanks)$/.test(w)).length;
+  if(romanHits>=2&&romanHits>=enHits-1) return "roman";
+  if(enHits>=2) return "en";
+  return memory.lang||"roman";
+}
+const L={
+ roman:{greet:n=>n?`Assalamualaikum, ${n}. Dobara khush aamdeed. Batao, aaj kya karwana hai?`:"Assalamualaikum, khush aamdeed. Main Aleeza ki assistant hoon. Batao, video edit karwani hai, ya design?",
+  filler:["Acha, aik second.","Hmm, theek hai.","Ji, samajh gayi."],back:"Hmm, sun rahi hoon…",
+  svcAsk:"Kaun si service chahiye? TikTok editing, Reels, poster, logo, ya social pack?",
+  nameAsk:s=>`Bohat khoob, ${s.name} select kar li. Price ${money(s.price)} ${s.unit}, delivery ${s.delivery}. Ab apna naam batao.`,
+  phoneAsk:n=>`Khush aamdeed, ${n}. Ab apna WhatsApp number bolo, aahista aahista.`,
+  reqAsk:"Number mil gaya. Ab batao, video ya design mein kya chahiye?",
+  confirm:(s,n,ph)=>`Sab tayyar hai. ${s.name}, naam ${n}, number ${ph}. Form bhar diya hai. Drive link, transaction ID aur screenshot lagana hai. Booking khol doon? Haan ya nahi bolo.`,
+  opened:"Booking khul gayi hai. Drive link aur payment details lagao, phir order bhejo.",
+  kept:"Theek hai, form bhara hua mehfooz hai. Jab dil chahay mukammal kar lena.",
+  thanks:n=>"Bohat shukriya"+(n?", "+n:"")+". Kuch aur chahiye to bas bolo.",
+  stop:"Theek hai, baat band karti hoon. Jab chahiye ho, dobara dabana.",
+  price:()=>null,unknown:"Ye baat main Aleeza se confirm karke bata sakti hoon. Price, delivery ya booking poochh lo, ya WhatsApp par baat kar lo."},
+ en:{greet:n=>n?`Hello, ${n}. Welcome back. What would you like today?`:"Hello, welcome. I am Aleeza's assistant. Would you like a video edit, or a design?",
+  filler:["Got it, one moment.","Hmm, okay.","Sure, let me check."],back:"Mm-hm, I'm listening…",
+  svcAsk:"Which service would you like? TikTok editing, Reels, a poster, a logo, or the social pack?",
+  nameAsk:s=>`Great, ${s.name} it is. Price ${money(s.price)} ${s.unit}, delivery ${s.delivery}. May I have your name?`,
+  phoneAsk:n=>`Welcome, ${n}. Now please say your WhatsApp number, slowly.`,
+  reqAsk:"Got the number. Now tell me, what should the video or design include?",
+  confirm:(s,n,ph)=>`All set. ${s.name}, name ${n}, number ${ph}. The form is filled. You just add the Drive link, transaction ID and screenshot. Shall I open the booking? Say yes or no.`,
+  opened:"Booking is open. Add the Drive link and payment details, then send the order.",
+  kept:"No problem, your filled form is saved. Finish it whenever you like.",
+  thanks:n=>"Thank you so much"+(n?", "+n:"")+". Anything else, just say it.",
+  stop:"Okay, I'll stop here. Tap again whenever you need me.",
+  price:()=>"Sure. "+D.services.map(s=>s.name+" "+money(s.price)+" "+s.unit+", delivery "+s.delivery).join(". ")+". Which one would you like?",
+  unknown:"I can confirm that with Aleeza. Ask me about price, delivery or booking, or chat on WhatsApp."},
+ ur:{greet:n=>n?`السلام علیکم، ${n}۔ دوبارہ خوش آمدید۔ بتائیے، آج کیا کروانا ہے؟`:"السلام علیکم، خوش آمدید۔ میں علیزہ کی اسسٹنٹ ہوں۔ بتائیے، ویڈیو ایڈٹ کروانی ہے یا ڈیزائن؟",
+  filler:["اچھا، ایک سیکنڈ۔","ہمم، ٹھیک ہے۔","جی، سمجھ گئی۔"],back:"ہمم، سن رہی ہوں…",
+  svcAsk:"کون سی سروس چاہیے؟ ٹک ٹاک ایڈیٹنگ، ریلز، پوسٹر، لوگو، یا سوشل پیک؟",
+  nameAsk:s=>`بہت خوب، ${s.name} منتخب کر لی۔ قیمت ${money(s.price)}، ڈیلیوری ${s.delivery}۔ اب اپنا نام بتائیے۔`,
+  phoneAsk:n=>`خوش آمدید، ${n}۔ اب اپنا واٹس ایپ نمبر بتائیے، آہستہ آہستہ۔`,
+  reqAsk:"نمبر مل گیا۔ اب بتائیے، ویڈیو یا ڈیزائن میں کیا چاہیے؟",
+  confirm:(s,n,ph)=>`سب تیار ہے۔ ${s.name}، نام ${n}، نمبر ${ph}۔ فارم بھر دیا ہے۔ ڈرائیو لنک، ٹرانزیکشن آئی ڈی اور اسکرین شاٹ لگانا ہے۔ بکنگ کھول دوں؟ ہاں یا نہیں کہیے۔`,
+  opened:"بکنگ کھل گئی ہے۔ ڈرائیو لنک اور ادائیگی کی تفصیل لگا کر آرڈر بھیج دیں۔",
+  kept:"ٹھیک ہے، بھرا ہوا فارم محفوظ ہے۔ جب چاہیں مکمل کر لیجیے۔",
+  thanks:n=>"بہت شکریہ"+(n?"، "+n:"")+"۔ کچھ اور چاہیے تو بس کہیے۔",
+  stop:"ٹھیک ہے، بات بند کرتی ہوں۔ جب چاہیے ہو، دوبارہ دبائیے۔",
+  price:()=>"جی ضرور۔ "+D.services.map(s=>s.name+" "+money(s.price)+"، ڈیلیوری "+s.delivery).join("۔ ")+"۔ کون سی چاہیے؟",
+  unknown:"یہ بات میں علیزہ سے تصدیق کر کے بتا سکتی ہوں۔ قیمت، ڈیلیوری یا بکنگ پوچھ لیجیے، یا واٹس ایپ پر بات کر لیجیے۔"}
+};
+const T=()=>L[memory.lang||"roman"];
+let fillerIdx=0;
+
+
+function guideTo(id,label){
+ minimizePop("aiPop");
+ const target=document.getElementById(id);if(!target)return label;
+ setTimeout(()=>{target.scrollIntoView({behavior:"smooth",block:"start"});
+  target.classList.add("guideGlow");setTimeout(()=>target.classList.remove("guideGlow"),2600);
+  if(typeof toast==="function")toast(label)},80);
+ return label;
+}
+// --- Brain: memory + booking flow + FAQ ---
+function findService(q){
+  const map=[["tiktok","tiktok-edit"],["tik tok","tiktok-edit"],["reel","reels-edit"],["short","reels-edit"],
+    ["poster","poster"],["thumbnail","poster"],["logo","logo"],["social","social-pack"],["pack","social-pack"],["custom","custom"]];
+  for(const [k,id] of map)if(q.includes(k))return D.services.find(s=>s.id===id);
+  return D.services.find(s=>s.name.toLowerCase().split(" ").some(w=>w.length>3&&q.includes(w)));
+}
+function fillForm(){
+  if(memory.service)$("fService").value=memory.service.id;
+  if(memory.name)$("fName").value=memory.name;
+  if(memory.phone)$("fPhone").value=memory.phone;
+  if(memory.req)$("fReq").value=memory.req;
+  if(typeof summary==="function")summary();
+}
+function brain(raw){
+  const q=raw.toLowerCase().trim();
+  memory.lang=detectLang(raw);localStorage.setItem("aleeza_lang",memory.lang);
+  memory.turns.push(raw);
+  // Booking flow steps
+  if(memory.step==="service"){
+    const s=findService(q);
+    if(s){memory.service=s;memory.step="name";fillForm();
+      return T().nameAsk(s)}
+    return T().svcAsk;
+  }
+  if(memory.step==="name"){
+    memory.name=raw.replace(/mera naam|my name is|main|\bhai\b/gi,"").trim().slice(0,60);
+    memory.step="phone";fillForm();
+    return T().phoneAsk(memory.name);
+  }
+  if(memory.step==="phone"){
+    const digits=raw.replace(/[^\d]/g,"").replace(/^92/,"0");
+    if(/^03\d{9}$/.test(digits)){memory.phone=digits;memory.step="req";fillForm();
+      return T().reqAsk}
+    return "Number theek nahi laga. 03 se shuru hone wala 11 digit ka number dobara bolo.";
+  }
+  if(memory.step==="req"){
+    memory.req=raw.slice(0,2000);memory.step="confirm";fillForm();
+    return T().confirm(memory.service,memory.name,memory.phone);
+  }
+  if(memory.step==="confirm"){
+    memory.step=null;
+    if(/haan|han|yes|ok|theek|khol|ہاں|جی/.test(q)){
+      document.querySelector('[data-close="aiPop"]')?.click();
+      location.hash="book";toast("Form tayyar hai, Drive link aur payment lagao");
+      return "Booking khul gayi hai. Drive link aur payment ki details lagao, phir order bhejo. Kuch aur chahiye to bolo.";
+    }
+    return T().kept;
+  }
+  if(/order|book|booking|karwana|karwani|chahiye/.test(q)&&!/price|kitne/.test(q)){
+    const s=findService(q);
+    if(s){memory.service=s;memory.step="name";fillForm();
+      return T().nameAsk(s)}
+    memory.step="service";
+    return T().svcAsk;
+  }
+  if(/mera naam|my name/.test(q)){
+    memory.name=raw.replace(/mera naam|my name is|hai/gi,"").trim().slice(0,60);
+    return "Yaad kar liya, "+memory.name+". Batao, kya karwana hai?";
+  }
+  if(/shukriya|thanks|thank|شکریہ/.test(q))return T().thanks(memory.name);
+  if(/band|ruk|stop|bas karo|بند/.test(q)){setTimeout(stopAgent,800);return T().stop}
+  if(/services?|service dikhao|kya kya|options/.test(q)&&!/price|kitne/.test(q))
+    return guideTo("services","Ye rahi services. Jo pasand aaye, us par tap karo, booking mein wohi select ho jayegi.");
+  if(/work|sample|portfolio|kaam dikhao/.test(q))
+    return guideTo("work","Ye raha work wala hissa. Har category ka sample yahan hai.");
+  if(/payment|pay|trx|jazzcash|easypaisa|bank|paisa/.test(q)&&memory.step!=="confirm")
+    return guideTo("book","Payment yahan clear hoga. Pehle method chuno, phir transaction ID aur asal screenshot lagao, phir order bhejo.");
+  if(/track|status|order kahan/.test(q))
+    return guideTo("book","Order track yahan hai. Order number aur WhatsApp number dalo, status nazar aa jayega.");
+  if(/process|kaise chalta|steps|tareeqa/.test(q))
+    return guideTo("how","Ye raha poora process, chaar asaan step mein.");
+  if(/faq|sawal|question/.test(q))
+    return guideTo("faq","Ye rahe aksar sawal, jawab saath likhay hain.");
+  if(/contact|whatsapp|baat karni/.test(q))
+    return guideTo("contact","Contact yahan hai. WhatsApp, TikTok ya booking, jo asaan lage chuno.");
+  if(/about|aleeza kon|tum kon/.test(q))
+    return guideTo("about","Ye Aleeza ka taaruf hai, software aur kaam ka tareeqa yahan hai.");
+  if(/hook lab|hook try/.test(q))
+    return guideTo("lab","Hook Lab yahan hai. Niche chuno aur hook try karo.");
+  if(/price|charge|rate|kitne|cost|قیمت|کتنے/.test(q)&&T().price()){guideTo("services","Prices services mein saaf likhi hain.");return T().price()}
+  if(memory.lang!=="roman")return T().unknown;
+  return answer(raw); // existing trained FAQ brain (Roman Urdu)
+}
+function handleUtterance(text){
+  if(!text)return;
+  meSay(text);setState("thinking");
+  const reply=brain(text);
+  // Bolna short turns: awaz mein max 2 jumlay, poora jawab chat mein.
+  const short=reply.split(/(?<=[.!?؟])\s+/).slice(0,2).join(" ");
+  const filler=T().filler[fillerIdx++%T().filler.length];
+  // Latency filler bola bhi jaye: khamoshi ki jagah "Acha, aik second…"
+  // phir asal jawab, bilkul insani turn-taking jaisa.
+  botSaySilent(reply);
+  if(speakOn&&"speechSynthesis" in window){
+    const token=++speakToken;caption(filler);
+    const v=bestVoice();const u=new SpeechSynthesisUtterance(filler);
+    if(v){u.voice=v;u.lang=v.lang}
+    u.rate=(parseFloat($("speedSel").value)||0.97)+0.03;
+    u.pitch=$("voiceSel").value==="male"?0.95:1.03;
+    let done=false;const go=()=>{if(done||token!==speakToken)return;done=true;
+      setTimeout(()=>speak(short),90)};
+    u.onend=go;u.onerror=go;speechSynthesis.cancel();speechSynthesis.speak(u);
+    setTimeout(go,1600); // filler atak jaye to jawab na rukay
+  }else setTimeout(()=>speak(short),180);
+}
+function botSaySilent(text){
+  const log=$("chatLog");log.append(el("div","msg bot",text));log.scrollTop=log.scrollHeight;
+}
+
+// --- Start / stop ---
+function setTalkUI2(){
+  const b=$("talkBtn");b.classList.toggle("live",active);
+  b.textContent=active?"■ Baat band karo":"🎙 Baat karo";
+  $("talkHint").textContent=active?"Main sun rahi hoon. Beech mein bol sakte ho, main ruk jaungi.":
+    "Aik tap karo, bolo, jawab suno. Likhna ho to neeche likh bhi sakte ho.";
+}
+function stopAgent(){
+  active=false;speakToken++;
+  if(rec)try{rec.stop()}catch(_){}
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+  setState("idle");caption("");setTalkUI2();
+}
+function startAgent(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){caption("Is browser mein voice baat nahi hoti. Likh kar poochho, jawab waisa hi milega.");$("chatIn").focus();return}
+  active=true;setSound(true);setTalkUI2();
+  const greet=T().greet(memory.name);
+  botSaySilent(greet);speak(greet);
+}
+$("talkBtn").onclick=()=>active?stopAgent():startAgent();
+$("orb").onclick=()=>active?stopAgent():startAgent();
+// One tap talk: pill khulay aur foran baat shuru, dobara tap band.
+$("aiFab").onclick=e=>{
+  if(e.target.closest(".pillX")){e.stopPropagation();closePops();aiFab.classList.add("pillHidden");
+    if(typeof toast==="function")toast("Voice pill chhupa diya. AI se poochho button se wapis khulega");return}
+  if($("aiPop").classList.contains("open")){closePops();return}
+  openPop("aiPop");startAgent();
+};
+$("waFab").onclick=()=>{if($("waPop").classList.contains("open"))closePops();else openPop("waPop")};
+const heroChatBtn=$("heroChat");if(heroChatBtn)heroChatBtn.onclick=()=>{
+ aiFab.classList.remove("pillHidden");openPop("aiPop");startAgent()};
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>{
+  if(b.dataset.close==="aiPop")stopAgent();
+}));
+// Typed chat also uses memory brain
+window.sendChat=function(onDone){
+  const inp=$("chatIn"),v=inp.value.trim();if(!v)return;inp.value="";meSay(v);
+  setState("thinking");
+  setTimeout(()=>{const r=brain(v);botSaySilent(r);caption(r);
+    if(speakOn)speak(r);else setState("idle");if(onDone)onDone()},280);
+};
+window.__voiceAgent={brain,memory,detectLang,setState,stopAgent,startAgent,guideTo,closePops,openPop,minimizePop,
+  prosodyChunks,prosodyFor,rankVoice,bestVoice,speak,get state(){return state}};
+})();
