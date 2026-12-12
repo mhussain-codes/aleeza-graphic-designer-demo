@@ -77,6 +77,25 @@ body{padding-bottom:86px}
 }
 @media(max-width:430px){#stickyOrder{font-size:13px;padding:12px 11px}
  }
+/* v15: panel height fix — 2-3 messages ke baad aadha na ho, input pinned */
+#aiPop{height:min(640px,calc(100dvh - 112px))!important;max-height:calc(100dvh - 112px)!important}
+#aiPop .aiTabs{flex:0 0 auto}
+#chatPane{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+#chatPane[hidden]{display:none!important}
+#chatLog{flex:1 1 auto;min-height:0!important;overflow-y:auto;scrollbar-gutter:stable}
+#chatChips{flex:0 0 auto}
+#chatPane .chatRow{flex:0 0 auto;background:var(--card,#fffdf7);position:relative;z-index:2}
+#voicePane{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow-y:auto}
+#voicePane[hidden]{display:none!important}
+@media(max-width:700px){#aiPop{height:min(620px,calc(100dvh - 96px))!important;max-height:calc(100dvh - 96px)!important}}
+/* Mic level meter: 1-2-3-full bars */
+.micMeter{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:34px;margin:6px auto 2px}
+.micMeter .bar{width:9px;border-radius:4px;background:#ddd3bd;border:1.5px solid var(--line,#191410);transition:background .08s,height .08s}
+.micMeter .bar:nth-child(1){height:9px}.micMeter .bar:nth-child(2){height:16px}
+.micMeter .bar:nth-child(3){height:23px}.micMeter .bar:nth-child(4){height:30px}
+.micMeter .bar.on{background:var(--lime,#c8f169)}
+.micMeter .bar.on.hot{background:#ff5c39}
+.micLbl{text-align:center;font-size:12px;font-weight:800;color:var(--mut,#6d6154);min-height:1.2em}
 `;
 document.head.append(style);
 
@@ -85,6 +104,8 @@ const talkWrap=document.querySelector(".talkWrap");
 const orbWrap=document.createElement("div");orbWrap.className="orbWrap";
 orbWrap.innerHTML='<button class="orb" id="orb" type="button" aria-label="Voice agent"></button>'+
  '<div class="stateLbl" id="stateLbl" role="status">Baat karne ke liye dabao</div>'+
+ '<div class="micMeter" id="micMeter" aria-hidden="true"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></div>'+
+ '<div class="micLbl" id="micLbl">Mic band hai</div>'+
  '<div class="caption" id="caption" aria-live="polite"></div>';
 talkWrap.prepend(orbWrap);
 const speedRow=document.createElement("div");speedRow.className="speedRow";
@@ -216,7 +237,7 @@ function prosodyChunks(text){
       const words=c.split(/\s+/);let buf=[];
       const flush=last=>{if(!buf.length)return;
         chunks.push({text:buf.join(" "),
-          pause:last?(isQ?420:340):(/[,;:]$/.test(buf[buf.length-1])?170:150),
+          pause:last?(isQ?320:240):(/[,;:]$/.test(buf[buf.length-1])?170:150),
           question:isQ&&last,emphasis:/\d|rupay|transaction|price|delivery/i.test(buf.join(" "))});
         buf=[]};
       for(const w of words){buf.push(w);if(buf.join(" ").length>85)flush(false)}
@@ -224,7 +245,7 @@ function prosodyChunks(text){
     });
   }
   // Har 2 chunks ke baad saans wala pause.
-  chunks.forEach((c,i)=>{if(i>0&&i%2===0)c.pause+=160});
+  chunks.forEach((c,i)=>{if(i>0&&i%2===0)c.pause+=90});
   return chunks;
 }
 // Deterministic halki harkat: har chunk pitch/rate thora badle, jumlay ke
@@ -274,57 +295,86 @@ function speak(text,onDone){
     speechSynthesis.speak(u);
   };
   next();
-  if(active)bargeListen(token);
 }
-function bargeListen(token){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
+// --- Mic level meter (getUserMedia analyser, fallback interim pulse) ---
+let micStream=null,micCtx=null,micRAF=0,micLevel=0;
+function paintMeter(level){
+  micLevel=level;
+  const bars=document.querySelectorAll("#micMeter .bar");
+  const lit=level<0.02?0:level<0.08?1:level<0.18?2:level<0.35?3:4;
+  bars.forEach((b,i)=>{b.classList.toggle("on",i<lit);b.classList.toggle("hot",i===3&&lit===4)});
+  const lbl=$("micLbl");if(lbl)lbl.textContent=!active?"Mic band hai":
+    lit===0?"Mic on hai, bolo… awaz nahi aa rahi":lit===1?"Awaz aa rahi hai, thodi si":lit===2?"Awaz saaf aa rahi hai":"Awaz full aa rahi hai, samajh aa raha hai";
+}
+async function startMeter(){
+  paintMeter(0);
+  if(micStream||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
   try{
-    const r=new SR();r.lang=memory.lang==="en"?"en-US":"ur-PK";r.interimResults=true;r.continuous=false;
-    r.onresult=e=>{
-      const t=[...e.results].map(x=>x[0].transcript).join("").trim();
-      const wc=t.split(/\s+/).filter(Boolean).length;
-      const ack=/^(haan|han|ok|okay|acha|theek|ji|hmm|yes|جی|ہاں)[.!]?$/i.test(t);
-      if(wc>=3&&!ack&&token===speakToken){ // Bolna: 3 words = real barge-in
-        speakToken++;speechSynthesis.cancel();
-        caption("Theek hai, sun rahi hoon…");
-        try{r.stop()}catch(_){}
-        setTimeout(()=>{if(active)handleUtterance(t)},150);
-      }
-    };
-    r.onerror=()=>{};r.start();
-    setTimeout(()=>{try{r.stop()}catch(_){}},12000);
-  }catch(_){}
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    micCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const src=micCtx.createMediaStreamSource(micStream);
+    const an=micCtx.createAnalyser();an.fftSize=512;src.connect(an);
+    const data=new Uint8Array(an.frequencyBinCount);
+    const tick=()=>{if(!micStream)return;
+      an.getByteTimeDomainData(data);
+      let sum=0;for(const v of data){const d=(v-128)/128;sum+=d*d}
+      paintMeter(Math.min(1,Math.sqrt(sum/data.length)*3.2));
+      micRAF=requestAnimationFrame(tick)};
+    tick();
+  }catch(_){/* meter fallback: interim results par pulse hoga */}
+}
+function stopMeter(){
+  cancelAnimationFrame(micRAF);
+  if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
+  if(micCtx){micCtx.close().catch(()=>{});micCtx=null}
+  paintMeter(0);
+}
+function meterPulse(){ // analyser na ho to interim lafz par bars jagao
+  if(micStream)return;paintMeter(0.22);setTimeout(()=>{if(active&&!micStream)paintMeter(0.05)},350);
 }
 
 // --- Speech in ---
+let recGen=0,silencePrompts=0;
+function stopRec(){recGen++;if(rec){try{rec.onresult=rec.onerror=rec.onend=null;rec.stop()}catch(_){}rec=null}}
 function listen(){
-  if(!active)return;
+  if(!active||mode!=="voice")return;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){setState("idle");caption("Is browser mein voice nahi hai. Chat tab use karo.");return}
-  setState("listening");caption("");
-  rec=new SR();rec.lang=(retries===1&&memory.lang!=="en")?"en-US":memory.lang==="en"?"en-US":"ur-PK";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
-  let final="";
+  stopRec();const gen=++recGen;
+  setState("listening");
+  rec=new SR();
+  rec.lang=memory.lang==="en"?"en-US":"ur-PK";
+  rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  let final="",handled=false;
   rec.onresult=e=>{
-    const t=[...e.results].map(x=>x[0].transcript).join("");
-    caption(t?"“"+t+"”":""); // live suna hua lafz saaf dikhao
-    if(e.results[e.results.length-1].isFinal)final=t.trim();
+    if(gen!==recGen||!active)return;
+    meterPulse();
+    const t=[...e.results].map(x=>x[0].transcript).join("").trim();
+    if(t)caption("\u201c"+t+"\u201d");
+    if(e.results[e.results.length-1].isFinal&&t)final=t;
   };
   rec.onerror=e=>{
-    if(!active)return;
+    if(gen!==recGen||!active||handled)return;
     if(e.error==="not-allowed"||e.error==="service-not-allowed"){
-      active=false;setTalkUI2();setState("idle");
-      caption("Mic ki ijazat nahi mili. Settings se mic allow karo.");return;
+      handled=true;active=false;stopMeter();setTalkUI2();setState("idle");
+      caption("Mic ki ijazat nahi mili. Browser settings se mic allow karo, ya Chat tab mein likh do.");return;
     }
-    if(++retries<=2){caption("Awaz saaf nahi aayi, dobara bolo…");setTimeout(listen,500)}
-    else{retries=0;speak(memory.lang==="en"?"Sorry, I could not hear that. Please say it again.":"Maazrat, awaz samajh nahi aayi. Dobara bolo.")}
+    if(e.error==="aborted")return; // apni stopRec ki wajah se, onend sambhalega
+    // no-speech / network / audio-capture: khamoshi se dobara suno
   };
   rec.onend=()=>{
-    if(!active)return;
-    if(final){retries=0;handleUtterance(final)}
-    else if(state==="listening"){if(++retries<=2)setTimeout(listen,400);
-      else{retries=0;speak(memory.lang==="en"?"I am listening. Say something, for example, what is the price?":"Main sun rahi hoon. Kuch bolo, maslan price kya hai.")}}
+    if(gen!==recGen||!active||handled)return;
+    if(final){handled=true;retries=0;silencePrompts=0;handleUtterance(final);return}
+    if(state!=="listening")return;
+    if(++retries<=4){setTimeout(()=>{if(active&&gen===recGen)listen()},350)}
+    else{retries=0;
+      if(silencePrompts<1){silencePrompts++;
+        speak(memory.lang==="en"?"I am here, just say something. For example, how are you, or what is the price?"
+          :"Main yahin hoon, bas kuch bolo. Maslan, kaisa ho, ya price kya hai?");}
+      else setTimeout(()=>{if(active)listen()},600);
+    }
   };
-  try{rec.start()}catch(_){setTimeout(listen,500)}
+  try{rec.start()}catch(_){setTimeout(()=>{if(active&&gen===recGen)listen()},600)}
 }
 
 
@@ -400,6 +450,64 @@ function guideTo(id,label){
   if(typeof toast==="function")toast(label)},80);
  return label;
 }
+
+// --- Friendly gapshap: dost jaisi baat, service par zabardasti nahi ---
+let gossipIdx=0;
+const pick2=a=>a[gossipIdx++%a.length];
+function gossipReply(q){
+  const lang=memory.lang;
+  const pick=a=>a[gossipIdx++%a.length];
+  if(/kaisa ho|kaisi ho|kisa ho|kisi ho|kese ho|kya haal|haal kaisa|how are you|kaise ho|کیسے ہو|کیا حال/.test(q))
+    return lang==="en"?pick(["I am great, thank you for asking. How are you doing today?","All good here. Tell me, how is your day going?"])
+      :lang==="ur"?"میں بالکل ٹھیک ہوں، پوچھنے کا شکریہ۔ آپ سنائیے، آپ کا دن کیسا جا رہا ہے؟"
+      :pick(["Main bilkul theek hoon, poochhne ka shukriya. Tum sunao, tumhara din kaisa ja raha hai?",
+             "Main mazay mein hoon. Tum batao, aaj kal kya chal raha hai?"]);
+  if(/^(theek|acha|bohat acha|mazay|fit|fine|good|great|alhamdulillah|الحمد)/.test(q))
+    return lang==="en"?"Lovely to hear that. So, what shall we do today, a video edit or a design?"
+      :lang==="ur"?"یہ سن کر خوشی ہوئی۔ تو بتائیے، آج ویڈیو ایڈٹ ہو یا ڈیزائن؟"
+      :"Ye sun kar khushi hui. To batao, aaj video edit ho ya design?";
+  if(/bore|boring|akela|udaas|sad|thak gaya|thaki/.test(q))
+    return lang==="en"?"Oh no, let us fix that. Tell me what happened, or shall I share a quick TikTok tip to cheer you up?"
+      :"Arre, ye to theek karna parega. Batao kya hua, ya main aik mazay ki TikTok tip dun?";
+  if(/joke|latifa|hansa|funny/.test(q))
+    return lang==="en"?"Why did the editor break up with the timeline? Too many cuts. Okay, my jokes need editing too. What else?"
+      :"Editor ne timeline se rishta kyun toda? Bohat zyada cuts thay. Haan, mere jokes ko bhi editing chahiye. Aur batao?";
+  if(/chai|coffee|khana|bhook/.test(q))
+    return lang==="en"?"Chai sounds perfect. I will keep you company while you sip. What are we making today?"
+      :"Chai ka to jawab nahi. Tum chai piyo, main saath gap lagati hoon. Aaj kya banwana hai?";
+  if(/tumhara naam|your name|naam kya|تمہارا نام/.test(q))
+    return lang==="en"?"I am Aleeza's assistant. I help with prices, booking and a little friendly chat too. What is your name?"
+      :lang==="ur"?"میں علیزہ کی اسسٹنٹ ہوں۔ قیمت، بکنگ اور تھوڑی گپ شپ، سب میں مدد کرتی ہوں۔ آپ کا نام کیا ہے؟"
+      :"Main Aleeza ki assistant hoon. Price, booking aur thodi gapshap, sab mein madad karti hoon. Tumhara naam kya hai?";
+  if(/dost|friend|gap|baat karo|baat karte/.test(q))
+    return lang==="en"?"Of course, I am right here. Tell me something about your day."
+      :"Bilkul, main yahin hoon dost ki tarah. Apne din ki koi baat sunao.";
+  if(/mausam|weather|garmi|sardi|barish/.test(q))
+    return lang==="en"?"I cannot feel the weather, but I hope it is kind where you are. Is it hot or pleasant today?"
+      :"Mausam main mehsoos to nahi kar sakti, lekin umeed hai tumhari taraf acha hoga. Garmi hai ya suhana hai?";
+  if(/tiktok.*(grow|viral|views|followers)|viral kaise|views kaise/.test(q))
+    return lang==="en"?"First two seconds decide everything. Start with the result, add captions, and keep cuts tight. Aleeza edits exactly like that."
+      :"Pehle do second sab kuch hain. Nateeja pehle dikhao, captions lagao, cuts tez rakho. Aleeza bilkul aisi hi edit karti hai.";
+  if(/seekhna|seekho|learn edit|editing seekh/.test(q))
+    return lang==="en"?"Start with CapCut, practice hooks and captions daily. And if you want it done for you, Aleeza is here."
+      :"CapCut se shuru karo, roz hook aur captions ki practice karo. Aur karwana ho to Aleeza hazir hai.";
+  if(/pasand|love you|pyari|achi ho|cute/.test(q))
+    return lang==="en"?"That is sweet, thank you. You made my day. Now, what can I do for you?"
+      :"Bohat pyari baat ki, shukriya. Din ban gaya. Ab batao, tumhare liye kya karun?";
+  if(/bye|allah hafiz|khuda hafiz|ja raha|ja rahi|goodbye|اللہ حافظ/.test(q))
+    return lang==="en"?"Goodbye, take care. Come back whenever you need an edit or a design."
+      :lang==="ur"?"اللہ حافظ، اپنا خیال رکھیے گا۔ جب ایڈٹ یا ڈیزائن چاہیے ہو، آ جائیے گا۔"
+      :"Allah hafiz, apna khayal rakhna. Jab edit ya design chahiye ho, aa jana.";
+  if(/samajh nahi|dobara bolo|repeat|phir se/.test(q))
+    return lang==="en"?"No problem. I can tell prices, explain booking, or just chat. What would you like?"
+      :"Koi baat nahi. Main price bata sakti hoon, booking samjha sakti hoon, ya gap laga sakti hoon. Kya dil hai?";
+  if(/^(haan|han|ji|ok|okay|acha|theek hai|hmm|yes|جی|ہاں)[.!]?$/.test(q))
+    return lang==="en"?"Perfect. What next, price, booking, or just a chat?"
+      :lang==="ur"?"بہت خوب۔ آگے کیا ہو، قیمت، بکنگ، یا بس گپ شپ؟"
+      :"Bohat khoob. Aagay kya ho, price, booking, ya bas gapshap?";
+  return null;
+}
+
 // --- Brain: memory + booking flow + FAQ ---
 function findService(q){
   const map=[["tiktok","tiktok-edit"],["tik tok","tiktok-edit"],["reel","reels-edit"],["short","reels-edit"],
@@ -461,6 +569,14 @@ function brain(raw,forMode){ const inVoice=forMode==="voice";
   const q=raw.toLowerCase().trim();
   memory.lang=detectLang(raw);localStorage.setItem("aleeza_lang",memory.lang);
   memory.turns.push(raw);
+  const gap=gossipReply(q);
+  if(gap){if(memory.step!=="confirm")memory.step=null;return gap}
+  if(/(order|booking).*(kaise|kaisay|how)|kaise.*(order|book)/.test(q)){
+    memory.step=null;
+    return memory.lang==="en"?"Ordering is easy. Choose a service, add your Drive link and requirements, then add the transaction ID and screenshot. You get an order number to track it. Shall we start?"
+      :memory.lang==="ur"?"آرڈر آسان ہے۔ سروس منتخب کریں، ڈرائیو لنک اور ضروریات لکھیں، پھر ٹرانزیکشن آئی ڈی اور اسکرین شاٹ لگائیں۔ آرڈر نمبر مل جائے گا۔ شروع کریں؟"
+      :"Order asaan hai. Service chuno, Drive link aur requirements likho, phir transaction ID aur screenshot lagao. Order number mil jayega, usi se track hoga. Shuru karein?";
+  }
   // Booking flow steps
   if(memory.step==="service"){
     const s=findService(q);
@@ -532,8 +648,13 @@ function brain(raw,forMode){ const inVoice=forMode==="voice";
         :"Prices 800 rupay se shuru hain. TikTok editing 1500 rupay per video hai. Saari prices services mein likhi hain."}
     return T().price()}
   const faq=faqReply(q); if(faq)return faq;
-  if(memory.lang!=="roman")return T().unknown;
-  return answer(raw); // existing trained FAQ brain (Roman Urdu)
+  const trained=answer(raw);
+  if(!/confirm karke bata sakti/.test(trained))return trained;
+  return memory.lang==="en"?pick2(["Interesting. Tell me a little more, I am listening. And if it is about a video or design, I can help right away.",
+      "Hmm, that one Aleeza can confirm better. Meanwhile, shall we talk price, booking, or just chat?"])
+    :memory.lang==="ur"?"دلچسپ بات ہے، تھوڑا اور بتائیے، میں سن رہی ہوں۔ ویڈیو یا ڈیزائن کی بات ہو تو ابھی مدد کر سکتی ہوں۔"
+    :pick2(["Dilchasp baat hai, thoda aur batao, main sun rahi hoon. Video ya design ki baat ho to abhi madad kar sakti hoon.",
+      "Hmm, ye Aleeza behtar confirm karegi. Tab tak batao, price ki baat ho, booking ki, ya bas gapshap?"]);
 }
 function handleUtterance(text){
   if(!text||mode!=="voice")return;
@@ -552,18 +673,17 @@ function setTalkUI2(){
     "Aik tap karo, bolo, jawab suno.";
 }
 function stopAgent(){
-  active=false;speakToken++;
-  if(rec)try{rec.stop()}catch(_){}
+  active=false;speakToken++;stopRec();stopMeter();
   if("speechSynthesis" in window)speechSynthesis.cancel();
   setState("idle");caption("");setTalkUI2();
 }
 function startAgent(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){caption("Is browser mein voice nahi hai. Chat tab mein likh kar poochho.");return}
-  active=true;setSound(true);setTalkUI2();
+  active=true;setSound(true);setTalkUI2();startMeter();
   if(window.__aleezaGreeted){listen();return}
   window.__aleezaGreeted=true;
-  const greet=memory.lang==="en"?"Hello! Video edit or design?":"Assalamualaikum! Video edit ya design, kya karwana hai?";
+  const greet=memory.lang==="en"?"Hello, how are you? Video edit or design, what shall we make today?":"Assalamualaikum, kaisa ho? Video edit ya design, aaj kya banwayein?";
   caption(greet);speak(greet);
 }
 $("talkBtn").onclick=()=>active?stopAgent():startAgent();
@@ -600,5 +720,5 @@ $("tabChat").onclick=()=>setMode("chat");
 $("tabVoice").onclick=()=>setMode("voice");
 setMode("chat");
 window.__voiceAgent={brain,memory,detectLang,setState,stopAgent,startAgent,setMode,guideTo,closePops,openPop,minimizePop,
-  prosodyChunks,prosodyFor,rankVoice,bestVoice,speak,get state(){return state},get mode(){return mode}};
+  prosodyChunks,prosodyFor,rankVoice,bestVoice,speak,get state(){return state},get mode(){return mode},get micLevel(){return micLevel},gossipReply,paintMeter};
 })();
