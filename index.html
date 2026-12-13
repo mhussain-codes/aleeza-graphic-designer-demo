@@ -28,7 +28,7 @@ header{position:sticky;top:0;z-index:40;background:rgba(244,234,217,.92);backdro
 .hero h1 em{color:var(--coral);display:inline-block;padding:0 .06em .16em 0} .hero h1 .hl{background:var(--lime);padding:.02em 12px .1em;border-radius:12px;display:inline-block}
 .lede{font-size:clamp(17px,2.4vw,20px);max-width:600px;line-height:1.65;color:#3d352c}
 .heroGrid{display:grid;grid-template-columns:1.15fr .85fr;gap:34px;align-items:center}
-.phone{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;justify-self:center;width:min(320px,86vw);aspect-ratio:9/16;background:#100d0b;border:3px solid var(--line);border-radius:38px;box-shadow:14px 14px 0 var(--violet);position:relative;overflow:hidden;color:#fff;transform:rotate(2deg)}
+.phone{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;justify-self:center;width:min(320px,86vw);aspect-ratio:9/16;background:#100d0b;border:3px solid var(--line);border-radius:38px;box-shadow:14px 14px 0 var(--violet);position:relative;overflow:hidden;color:#fff;transform:rotate(.6deg)}
 .phone .scene{position:absolute;inset:0;opacity:0;transition:opacity .4s;padding:54px 22px;display:flex;flex-direction:column;justify-content:flex-end}
 .phone .scene.on{opacity:1}
 .s0{background:radial-gradient(120% 90% at 20% 0%,#ff5c39,#7c1d0d 70%)}
@@ -168,7 +168,7 @@ footer .wrap{max-width:1480px}
 @media(max-width:860px){.wrap{padding-inline:20px}.hero{padding:48px 20px 40px}.heroGrid,.lab,.bookGrid{grid-template-columns:1fr}.svcGrid,.gallery{grid-template-columns:1fr}.hero h1{font-size:clamp(44px,13vw,64px)}section{padding:56px 0}}
 
 /* Final creative v17 */
-.hero{overflow:hidden}.hero::before{content:"SHOWREEL";position:absolute;right:-20px;top:20px;font-size:clamp(70px,12vw,180px);font-weight:900;letter-spacing:.02em;color:transparent;-webkit-text-stroke:2px rgba(23,19,16,.14);pointer-events:none}
+.hero{overflow:hidden}
 .hero h1{animation:rise .9s ease both}.lede{animation:rise .9s .15s ease both}@keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 .showreel{margin-top:26px;background:#171310;color:#f4ead9;border-radius:22px;padding:18px;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;box-shadow:0 24px 60px rgba(0,0,0,.22)}
 .showreel b{font-size:20px}.showreel small{display:block;color:#d8cbb4}.reelBars{display:flex;gap:4px;align-items:end;height:44px}.reelBars i{width:6px;background:var(--lime);border-radius:4px;animation:wave 1.1s ease-in-out infinite alternate}.reelBars i:nth-child(odd){background:var(--coral)}
@@ -187,6 +187,30 @@ footer .wrap{max-width:1480px}
 .filterRow{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
 .bookSteps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.bookSteps div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:14px;font-weight:900}
 @media(max-width:860px){.showreel{grid-template-columns:1fr}.stageRow{grid-template-columns:repeat(2,1fr)}.bookSteps{grid-template-columns:repeat(2,1fr)}.track{grid-template-columns:64px 1fr}.playheadWrap{margin-left:76px}.hero::before{display:none}}
+
+/* v18 contrast + live badge + one-click bar (Hussain feedback) */
+.panel{color:var(--ink)}
+.panel h3{color:var(--ink);font-size:22px;margin:0 0 6px}
+#lab .panel .hint,#book .panel .hint{color:#4a3f33}
+#lab .sub{color:#efe3cb}
+.hint{color:#4a3f33}
+.stat small,.svc p,.svc .price small,.faceCard span,details p{color:#4a3f33}
+.pinBadge{color:#fff!important;display:inline-flex;align-items:center;gap:8px;text-decoration:none;cursor:pointer;box-shadow:3px 3px 0 var(--ink);animation:badgeFloat 1.6s ease-in-out infinite;position:relative;overflow:hidden}
+.pinBadge .liveDot{width:10px;height:10px;border-radius:50%;background:#7dff8a;flex:none;animation:livePulse 1s ease-in-out infinite}
+.pinBadge::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:badgeShine 2.2s ease-in-out infinite}
+@keyframes badgeFloat{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(1deg) translateY(-4px)}}
+@keyframes livePulse{0%,100%{box-shadow:0 0 0 0 rgba(125,255,138,.75)}50%{box-shadow:0 0 0 7px rgba(125,255,138,0)}}
+@keyframes badgeShine{0%{left:-60%}55%,100%{left:130%}}
+.quickBar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:76;display:flex;gap:6px;background:rgba(23,19,16,.96);border:2px solid var(--line);border-radius:999px;padding:7px;box-shadow:0 16px 40px rgba(0,0,0,.35);max-width:calc(100vw - 20px)}
+.quickBar a,.quickBar button{border:0;background:transparent;color:#f4ead9;font:inherit;font-weight:900;font-size:14px;padding:10px 14px;border-radius:999px;cursor:pointer;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.quickBar a:hover,.quickBar button:hover{background:rgba(255,255,255,.14)}
+.quickBar .qOrder{background:var(--lime);color:var(--ink)}
+.quickBar .qWa{background:#25d366;color:#07351a}
+.sideTools{bottom:86px}
+#stickyOrder,#waFab,#aiFab{display:none!important}
+footer{padding-bottom:150px}
+@media(max-width:640px){.quickBar{left:8px;right:8px;transform:none;justify-content:space-between;padding:6px}.quickBar{gap:2px}.quickBar a,.quickBar button{padding:10px 6px;font-size:12px}.sideTools{bottom:78px;right:10px}.fab{padding:11px 14px}}
+@media(prefers-reduced-motion:reduce){.pinBadge,.pinBadge .liveDot,.pinBadge::after{animation:none!important}}
 </style></head><body><div id="progressBar"></div><canvas id="confetti"></canvas>
 <header><div class="wrap nav"><a class="logo" href="#top" style="color:var(--ink);text-decoration:none"><b>A</b> Aleeza</a>
 <nav aria-label="Main"><a href="#about">About</a><a href="#services">Services</a><a href="#work">Work</a><a href="#how">Process</a><a href="#faq">FAQ</a><a href="#contact">Contact</a></nav>
@@ -196,7 +220,7 @@ footer .wrap{max-width:1480px}
 <div class="mobileNav" id="mobileNav"><a href="#about">About</a><a href="#services">Services</a><a href="#work">Work</a><a href="#how">Process</a><a href="#book">Booking</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="https://www.tiktok.com/@aleeza_graphic_designer" target="_blank" rel="noopener">TikTok par dekho ↗</a></div></header>
 <main id="top">
 <div class="wrap hero"><div class="heroGrid"><div>
-<span class="kicker" id="kickerText">TIKTOK EDITOR · GRAPHIC DESIGNER · PAKISTAN</span><span class="pinBadge" id="pinBadge">Booking open hai</span>
+<span class="kicker" id="kickerText">TIKTOK EDITOR · GRAPHIC DESIGNER · PAKISTAN</span><a class="pinBadge" id="pinBadge" href="#book" aria-label="Booking open hai, order karo"><i class="liveDot" aria-hidden="true"></i><span id="pinText">Booking open hai</span></a>
 <h1>Raw clip do.<br><em>Ready video</em> lo.<br><span class="hl">Scroll rukega.</span></h1>
 <p class="lede" id="ledeText">Main Aleeza. Tumhari video ke pehle 2 second, captions aur cuts is tarah lagati hoon ke log ruk kar poori video dekhein. Poster ya logo chahiye? Woh bhi yahin milega.</p>
 <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px">
@@ -210,7 +234,7 @@ footer .wrap{max-width:1480px}
 <div class="stat">Hook-first<small>pehle 2 second</small></div>
 <div class="stat">Captions<small>bina awaz bhi clear</small></div>
 <div class="stat">2 revisions<small>har order par</small></div>
-</div><div class="showreel"><div><b>Showreel preview</b><small>Hook, cuts, captions, colour, final export</small></div><div class="reelBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><a class="btn small lime" href="#timeline">Timeline dekho</a></div></div>
+</div><div class="showreel"><div><b>Meri edit aisi dikhti hai</b><small>Hook, cuts, captions, colour, phir final video. Neeche timeline khud chala kar dekho.</small></div><a class="btn small lime" href="#timeline">Timeline dekho</a></div></div>
 <div class="phone" id="clipPhone" aria-label="Edit preview phone, swipe karo clips badalne ke liye" title="Swipe karo">
 <div class="retention"><small>RETENTION</small><div class="meter"><i id="meterFill"></i></div></div>
 <div class="scene s0 on"><div class="big">Ruko!<br>ye galti<br>mat karo</div><div class="cap" data-cap></div></div>
@@ -221,17 +245,17 @@ footer .wrap{max-width:1480px}
 <section id="about"><div class="wrap reveal">
 <h2>Assalamualaikum, main <em>Aleeza</em></h2>
 <div class="aboutGrid"><div>
-<p class="lede">TikTok par log mera kaam dekh kar rukte hain, yahan wohi kaam tumhari video ke liye hota hai. Main creators aur chhote businesses ki raw videos ko aisi ready videos mein badalti hoon jo log poori dekhein, aur saath mein poster, thumbnail aur logo bhi banati hoon.</p>
-<p class="sub">Mera tareeqa seedha hai: pehle 2 second ka hook, saaf captions, beat par cuts, aur price pehle se saaf. Koi ghumao phirao nahi.</p>
+<p class="lede">Main TikTok par video editing aur design ka kaam karti hoon. Log wahan mera kaam dekh kar message karte thay, is liye ye website bana li taake order, payment aur delivery sab aik jagah saaf tareeqay se ho jaye.</p>
+<p class="sub">Mera kaam seedha sa hai. Video ka pehla hissa mazboot rakhti hoon, captions saaf lagati hoon, aur price pehle bata deti hoon. Jo cheez nahi ho sakti, woh pehle hi keh deti hoon.</p>
 <div class="softChips" id="softChips"></div>
 <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px">
 <a class="btn" href="https://www.tiktok.com/@aleeza_graphic_designer" target="_blank" rel="noopener">TikTok @aleeza_graphic_designer ↗</a>
 <a class="btn ghost" href="#services">Services dekho</a></div></div>
 <div class="faces">
-<div class="faceCard"><svg viewBox="0 0 200 170" role="img" aria-label="Creator illustration"><rect width="200" height="170" rx="18" fill="#ffe3d3"/><circle cx="158" cy="34" r="20" fill="rgba(255,255,255,.45)"/><path d="M30 170c10-36 36-52 70-52s60 16 70 52z" fill="#ff5c39"/><rect x="88" y="104" width="24" height="28" rx="10" fill="#f2c29b"/><ellipse cx="100" cy="76" rx="38" ry="44" fill="#f2c29b"/><path d="M52 150V84c0-38 20-58 48-58s48 20 48 58v66h-22V88c0-22-10-34-26-34s-26 12-26 34v62z" fill="#2b1a12"/><path d="M76 72q8-5 16 0M108 72q8-5 16 0" stroke="#171310" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="84" cy="82" r="3.6" fill="#171310"/><circle cx="116" cy="82" r="3.6" fill="#171310"/><path d="M100 84v10q-3 4 3 5" stroke="rgba(0,0,0,.35)" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M86 106q14 10 28 0" stroke="#a83a2a" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="72" cy="96" r="7" fill="rgba(255,92,57,.28)"/><circle cx="128" cy="96" r="7" fill="rgba(255,92,57,.28)"/></svg><b>Creators ke liye</b><span>Hook, captions, retention</span></div>
-<div class="faceCard"><svg viewBox="0 0 200 170" role="img" aria-label="Creator illustration"><rect width="200" height="170" rx="18" fill="#e7f7c9"/><circle cx="158" cy="34" r="20" fill="rgba(255,255,255,.45)"/><path d="M30 170c10-36 36-52 70-52s60 16 70 52z" fill="#1d7a5f"/><rect x="88" y="104" width="24" height="28" rx="10" fill="#c98a5e"/><ellipse cx="100" cy="76" rx="38" ry="44" fill="#c98a5e"/><circle cx="100" cy="24" r="17" fill="#171310"/><path d="M58 76c2-32 20-48 42-48s40 16 42 48c-8-20-22-28-42-28s-34 8-42 28z" fill="#171310"/><path d="M76 72q8-5 16 0M108 72q8-5 16 0" stroke="#171310" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="84" cy="82" r="3.6" fill="#171310"/><circle cx="116" cy="82" r="3.6" fill="#171310"/><path d="M100 84v10q-3 4 3 5" stroke="rgba(0,0,0,.35)" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M86 106q14 10 28 0" stroke="#a83a2a" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="72" cy="96" r="7" fill="rgba(255,92,57,.28)"/><circle cx="128" cy="96" r="7" fill="rgba(255,92,57,.28)"/></svg><b>Business ke liye</b><span>Promo, poster, product video</span></div>
-<div class="faceCard"><svg viewBox="0 0 200 170" role="img" aria-label="Creator illustration"><rect width="200" height="170" rx="18" fill="#efe4ff"/><circle cx="158" cy="34" r="20" fill="rgba(255,255,255,.45)"/><path d="M30 170c10-36 36-52 70-52s60 16 70 52z" fill="#171310"/><rect x="88" y="104" width="24" height="28" rx="10" fill="#8a5a3b"/><ellipse cx="100" cy="76" rx="38" ry="44" fill="#8a5a3b"/><path d="M44 158c-4-52 4-112 56-112s60 60 56 112h-24c2-40-4-82-32-82s-34 42-32 82z" fill="#7c5cff"/><path d="M76 72q8-5 16 0M108 72q8-5 16 0" stroke="#171310" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="84" cy="82" r="3.6" fill="#171310"/><circle cx="116" cy="82" r="3.6" fill="#171310"/><path d="M100 84v10q-3 4 3 5" stroke="rgba(0,0,0,.35)" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M86 106q14 10 28 0" stroke="#a83a2a" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="72" cy="96" r="7" fill="rgba(255,92,57,.28)"/><circle cx="128" cy="96" r="7" fill="rgba(255,92,57,.28)"/></svg><b>Food & fashion</b><span>Pehla bite, pehla look</span></div>
-<div class="faceCard"><svg viewBox="0 0 200 170" role="img" aria-label="Creator illustration"><rect width="200" height="170" rx="18" fill="#fff3c4"/><circle cx="158" cy="34" r="20" fill="rgba(255,255,255,.45)"/><path d="M30 170c10-36 36-52 70-52s60 16 70 52z" fill="#e0a100"/><rect x="88" y="104" width="24" height="28" rx="10" fill="#f7d7b5"/><ellipse cx="100" cy="76" rx="38" ry="44" fill="#f7d7b5"/><path d="M56 72c4-30 22-44 44-44s40 14 44 44c-10-16-24-22-44-22s-34 6-44 22z" fill="#5a3418"/><path d="M76 72q8-5 16 0M108 72q8-5 16 0" stroke="#171310" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="84" cy="82" r="3.6" fill="#171310"/><circle cx="116" cy="82" r="3.6" fill="#171310"/><path d="M100 84v10q-3 4 3 5" stroke="rgba(0,0,0,.35)" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M86 106q14 10 28 0" stroke="#a83a2a" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="72" cy="96" r="7" fill="rgba(255,92,57,.28)"/><circle cx="128" cy="96" r="7" fill="rgba(255,92,57,.28)"/></svg><b>Har niche</b><span>Reference bhejo, waisa edit</span></div>
+<div class="faceCard"><b>Creators ke liye</b><span>Video ka pehla hissa aisa rakhti hoon ke banda ruk jaye. Captions saaf, cuts beat par.</span></div>
+<div class="faceCard"><b>Chhote business ke liye</b><span>Product ya offer ki video ho to baat pehle second mein saaf kar deti hoon, ghumati nahi.</span></div>
+<div class="faceCard"><b>Poster aur thumbnail</b><span>Text kam, baat zyada. Jo design door se parha na jaye, woh main dobara banati hoon.</span></div>
+<div class="faceCard"><b>Photo jald yahan hogi</b><span>Ye meri asal website hai, is liye koi bani banayi tasveer nahi lagayi. Meri apni photo aate hi yahin lagegi. Tab tak mera kaam TikTok par dekho.</span></div>
 </div></div></div></section>
 <section id="lab"><div class="wrap reveal">
 <h2>Hook <em>Lab</em> — khud try karo</h2>
@@ -260,12 +284,12 @@ footer .wrap{max-width:1480px}
 </div></div></section>
 <section id="services"><div class="wrap reveal">
 <h2>Services, <em>saaf price</em> ke saath</h2>
-<p class="sub">Har service ki price aur delivery pehle se saaf likhi hai. Jo pasand aaye, usi par click karo, booking mein wohi select ho jayegi.</p>
+<p class="sub">Har service ke saath price aur delivery ka time likha hai. Note: ye prices abhi demo hain, meri asal price list aate hi yahi update ho jayegi. Jo service chahiye, us par click karo, booking mein wohi select ho jayegi.</p>
 <div class="svcGrid" id="svcGrid"></div>
 </div></section>
 <section id="work"><div class="wrap reveal">
 <h2>Work <em>samples</em></h2>
-<p class="sub">Har category ka kaam, aik nazar mein.</p><div class="workNote">Development placeholders hain. Aleeza ke asal samples aate hi yahan real work lagega, ye us ka kaam nahi hai.</div><div class="filterRow" id="workFilters"></div>
+<p class="sub">Har category ka kaam, aik nazar mein.</p><div class="workNote">Sach ye hai ke mere asal samples abhi yahan nahi lage. Ye sirf jagah dikhane ke liye hain, mera kaam nahi hai. Asal kaam dekhna hai to TikTok par aa jao, wahan sab asal hai.</div><div class="filterRow" id="workFilters"></div>
 <div class="gallery" id="gallery"></div>
 </div></section>
 <section id="how"><div class="wrap reveal">
@@ -328,6 +352,11 @@ footer .wrap{max-width:1480px}
 <div><h4>Social</h4><a href="https://www.tiktok.com/@aleeza_graphic_designer" target="_blank" rel="noopener">TikTok ↗</a><a href="#contact">WhatsApp</a></div>
 </div><div class="footBar"><span>© <span id="year"></span> Aleeza. Saaray rights mehfooz hain.</span><span>Website by Hussain Web Solutions</span></div>
 </div></footer>
+<nav class="quickBar" aria-label="Quick actions, aik click mein sab">
+<a href="#services">Services</a><a class="qOrder" href="#book">Order karo</a>
+<button type="button" class="qWa" id="qWa">WhatsApp</button>
+<button type="button" id="qChat">Chat</button>
+<button type="button" id="qVoice">Voice</button></nav>
 <div class="sideTools">
 <div class="pop" id="waPop" role="dialog" aria-label="WhatsApp chat">
 <div class="popHead wa"><span>WhatsApp par baat karo</span><button data-close="waPop" aria-label="Close">×</button></div>
@@ -381,7 +410,7 @@ const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const money=n=>n>0?"PKR "+n.toLocaleString("en-PK"):"Quote first";
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function toast(m){const t=$("toast");t.textContent=m;t.style.transform="translate(-50%,0)";setTimeout(()=>t.style.transform="translate(-50%,80px)",3200)}
-$("pinBadge").textContent=cleanText(D.pinText,40);
+$("pinText").textContent=cleanText(D.pinText,40);
 if(OV.kicker)$("kickerText").textContent=cleanText(OV.kicker,80);
 if(OV.lede)$("ledeText").textContent=cleanText(OV.lede,400);
 const scenes=[...document.querySelectorAll(".phone .scene")];
@@ -563,6 +592,9 @@ function togglePop(id){["waPop","aiPop"].forEach(p=>{if(p!==id)$(p).classList.re
 $("waFab").onclick=()=>togglePop("waPop");
 $("aiFab").onclick=()=>{togglePop("aiPop");if(!$("chatLog").children.length)botSay("Assalamualaikum, khush aamdeed. Main Aleeza ki assistant hoon. Batao, video edit karwani hai ya design? Main price aur delivery bhi bata deti hoon.")};
 $("heroChat").onclick=()=>$("aiFab").click();
+$("qWa").onclick=()=>{const p=$("waPop");if(!p.classList.contains("open"))$("waFab").click()};
+$("qChat").onclick=()=>{if(!$("aiPop").classList.contains("open"))$("aiFab").click();$("tabChat").click()};
+$("qVoice").onclick=()=>{if(!$("aiPop").classList.contains("open"))$("aiFab").click();$("tabVoice").click()};
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove("open"));
 let speakOn=localStorage.getItem("aleeza_sound")==="1";
 $("voiceSel").value=localStorage.getItem("aleeza_voice")||"female";
