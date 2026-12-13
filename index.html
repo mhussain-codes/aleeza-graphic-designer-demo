@@ -209,7 +209,7 @@ footer .wrap{max-width:1480px}
 .sideTools{bottom:86px}
 #stickyOrder,#waFab,#aiFab{display:none!important}
 footer{padding-bottom:150px}
-@media(max-width:640px){.quickBar{left:8px;right:8px;transform:none;justify-content:space-between;padding:6px}.quickBar{gap:2px}.quickBar a,.quickBar button{padding:10px 6px;font-size:12px}.sideTools{bottom:78px;right:10px}.fab{padding:11px 14px}}
+@media(max-width:640px){.quickBar{left:auto;right:10px;transform:none;justify-content:center;padding:4px;bottom:10px;gap:2px;border-width:1px;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .25s ease,opacity .25s ease}.quickBar.hideBar{transform:translateY(70px);opacity:0;pointer-events:none}.quickBar a,.quickBar button{padding:7px 8px;font-size:11px}.quickBar a[href='#services']{display:none}.sideTools{bottom:64px;right:10px}.fab{padding:11px 14px}footer{padding-bottom:96px}}
 @media(prefers-reduced-motion:reduce){.pinBadge,.pinBadge .liveDot,.pinBadge::after{animation:none!important}}
 </style></head><body><div id="progressBar"></div><canvas id="confetti"></canvas>
 <header><div class="wrap nav"><a class="logo" href="#top" style="color:var(--ink);text-decoration:none"><b>A</b> Aleeza</a>
@@ -855,4 +855,4 @@ if("IntersectionObserver" in window&&!reduced){
   filters.append(b)}); setTimeout(labelWork,300)}
 })();
 </script>
-</body></html>
+<script>(function(){var bar=document.querySelector('.quickBar'),last=window.scrollY;if(!bar)return;window.addEventListener('scroll',function(){var y=window.scrollY;if(window.innerWidth<=640&&y>240&&y>last+8)bar.classList.add('hideBar');else if(y<last-8||y<240)bar.classList.remove('hideBar');last=y},{passive:true})})();</script></body></html>
