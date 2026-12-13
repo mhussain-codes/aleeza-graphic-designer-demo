@@ -87,7 +87,7 @@ summary{font-weight:900;cursor:pointer}details p{color:var(--mut);line-height:1.
 footer{border-top:2px solid var(--line);padding:34px 0 110px;color:var(--mut)}
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .5s,transform .5s}.reveal.in{opacity:1;transform:none}
 .sideTools{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;gap:12px;align-items:flex-end}
-.fab{border:2px solid var(--line);border-radius:999px;padding:13px 18px;font-weight:900;cursor:pointer;box-shadow:4px 4px 0 var(--ink);font:inherit}
+.fab{width:58px;height:58px;border:2px solid var(--line);border-radius:50%;padding:0;font-weight:900;cursor:pointer;box-shadow:4px 4px 0 var(--ink);font:inherit;display:inline-flex;align-items:center;justify-content:center;font-size:24px}
 .fab.wa{background:#25d366;color:#07351a;display:inline-flex;align-items:center;gap:8px}.fab.ai{background:var(--violet);color:#fff}
 .pop{width:min(360px,calc(100vw - 32px));background:var(--card);border:2px solid var(--line);border-radius:24px;box-shadow:8px 8px 0 var(--ink);overflow:hidden;display:none}
 .pop.open{display:block;animation:pop .22s ease}@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}}
@@ -206,10 +206,10 @@ footer .wrap{max-width:1480px}
 .quickBar a:hover,.quickBar button:hover{background:rgba(255,255,255,.14)}
 .quickBar .qOrder{background:var(--lime);color:var(--ink)}
 .quickBar .qWa{background:#25d366;color:#07351a}
-.sideTools{bottom:86px}
-#stickyOrder,#waFab,#aiFab{display:none!important}
+.sideTools{bottom:18px;right:18px}
+#stickyOrder{display:none!important}
 footer{padding-bottom:150px}
-@media(max-width:640px){.quickBar{left:auto;right:10px;transform:none;justify-content:center;padding:4px;bottom:10px;gap:2px;border-width:1px;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .25s ease,opacity .25s ease}.quickBar.hideBar{transform:translateY(70px);opacity:0;pointer-events:none}.quickBar a,.quickBar button{padding:7px 8px;font-size:11px}.quickBar a[href='#services']{display:none}.sideTools{bottom:64px;right:10px}.fab{padding:11px 14px}footer{padding-bottom:96px}}
+@media(max-width:640px){.quickBar{left:auto;right:10px;transform:none;justify-content:center;padding:4px;bottom:10px;gap:2px;border-width:1px;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .25s ease,opacity .25s ease}.quickBar.hideBar{transform:translateY(70px);opacity:0;pointer-events:none}.quickBar a,.quickBar button{padding:7px 8px;font-size:11px}.quickBar a[href='#services']{display:none}.sideTools{bottom:16px;right:14px}footer{padding-bottom:96px}}
 @media(prefers-reduced-motion:reduce){.pinBadge,.pinBadge .liveDot,.pinBadge::after{animation:none!important}}
 </style></head><body><div id="progressBar"></div><canvas id="confetti"></canvas>
 <header><div class="wrap nav"><a class="logo" href="#top" style="color:var(--ink);text-decoration:none"><b>A</b> Aleeza</a>
@@ -352,11 +352,6 @@ footer{padding-bottom:150px}
 <div><h4>Social</h4><a href="https://www.tiktok.com/@aleeza_graphic_designer" target="_blank" rel="noopener">TikTok ↗</a><a href="#contact">WhatsApp</a></div>
 </div><div class="footBar"><span>© <span id="year"></span> Aleeza. Saaray rights mehfooz hain.</span><span>Website by Hussain Web Solutions</span></div>
 </div></footer>
-<nav class="quickBar" aria-label="Quick actions, aik click mein sab">
-<a href="#services">Services</a><a class="qOrder" href="#book">Order karo</a>
-<button type="button" class="qWa" id="qWa">WhatsApp</button>
-<button type="button" id="qChat">Chat</button>
-<button type="button" id="qVoice">Voice</button></nav>
 <div class="sideTools">
 <div class="pop" id="waPop" role="dialog" aria-label="WhatsApp chat">
 <div class="popHead wa"><span>WhatsApp par baat karo</span><button data-close="waPop" aria-label="Close">×</button></div>
@@ -375,8 +370,8 @@ footer{padding-bottom:150px}
 <button class="iconBtn" id="speakBtn" type="button" aria-label="Sound on/off" title="Sound on/off">🔊</button>
 <button class="iconBtn" id="voiceStop" type="button" aria-label="Awaz roko" title="Awaz roko">■</button><span class="hint" id="voiceState" role="status"></span></div></div>
 </div>
-<button class="fab ai" id="aiFab" type="button">✦ AI se poochho</button>
-<button class="fab wa" id="waFab" type="button" aria-label="WhatsApp par baat karo"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M16 3C9.4 3 4 8.3 4 14.9c0 2.6.8 5 2.3 7L4.6 29l7.3-1.6c1.3.6 2.7.9 4.1.9 6.6 0 12-5.3 12-11.9S22.6 3 16 3Zm5.9 16.7c-.2.7-1.4 1.4-2 1.4-.5.1-1.1.2-3.7-.8-3.1-1.2-5.1-4.4-5.3-4.6-.1-.2-1.2-1.7-1.2-3.2s.8-2.3 1-2.6c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .7.6l1 2.4c.1.2.1.4 0 .6l-.5.7-.5.6c-.2.2-.3.4-.1.7.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg><span>WhatsApp</span></button>
+<button class="fab ai" id="aiFab" type="button" aria-label="AI se poochho" title="AI se poochho">✦</button>
+<button class="fab wa" id="waFab" type="button" aria-label="WhatsApp par baat karo"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M16 3C9.4 3 4 8.3 4 14.9c0 2.6.8 5 2.3 7L4.6 29l7.3-1.6c1.3.6 2.7.9 4.1.9 6.6 0 12-5.3 12-11.9S22.6 3 16 3Zm5.9 16.7c-.2.7-1.4 1.4-2 1.4-.5.1-1.1.2-3.7-.8-3.1-1.2-5.1-4.4-5.3-4.6-.1-.2-1.2-1.7-1.2-3.2s.8-2.3 1-2.6c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .7.6l1 2.4c.1.2.1.4 0 .6l-.5.7-.5.6c-.2.2-.3.4-.1.7.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg></button>
 </div>
 <div id="adminOverlay" role="dialog" aria-label="Studio panel"><div class="adminBox">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -592,9 +587,6 @@ function togglePop(id){["waPop","aiPop"].forEach(p=>{if(p!==id)$(p).classList.re
 $("waFab").onclick=()=>togglePop("waPop");
 $("aiFab").onclick=()=>{togglePop("aiPop");if(!$("chatLog").children.length)botSay("Assalamualaikum, khush aamdeed. Main Aleeza ki assistant hoon. Batao, video edit karwani hai ya design? Main price aur delivery bhi bata deti hoon.")};
 $("heroChat").onclick=()=>$("aiFab").click();
-$("qWa").onclick=()=>{const p=$("waPop");if(!p.classList.contains("open"))$("waFab").click()};
-$("qChat").onclick=()=>{if(!$("aiPop").classList.contains("open"))$("aiFab").click();$("tabChat").click()};
-$("qVoice").onclick=()=>{if(!$("aiPop").classList.contains("open"))$("aiFab").click();$("tabVoice").click()};
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove("open"));
 let speakOn=localStorage.getItem("aleeza_sound")==="1";
 $("voiceSel").value=localStorage.getItem("aleeza_voice")||"female";
@@ -855,4 +847,4 @@ if("IntersectionObserver" in window&&!reduced){
   filters.append(b)}); setTimeout(labelWork,300)}
 })();
 </script>
-<script>(function(){var bar=document.querySelector('.quickBar'),last=window.scrollY;if(!bar)return;window.addEventListener('scroll',function(){var y=window.scrollY;if(window.innerWidth<=640&&y>240&&y>last+8)bar.classList.add('hideBar');else if(y<last-8||y<240)bar.classList.remove('hideBar');last=y},{passive:true})})();</script></body></html>
+</body></html>
