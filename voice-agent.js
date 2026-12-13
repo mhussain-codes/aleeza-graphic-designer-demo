@@ -90,7 +90,7 @@ body{padding-bottom:86px}
 @media(max-width:700px){#aiPop{height:min(620px,calc(100dvh - 96px))!important;max-height:calc(100dvh - 96px)!important}}
 /* Mic level meter: 1-2-3-full bars */
 .micMeter{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:34px;margin:6px auto 2px}
-.micMeter .bar{width:9px;border-radius:4px;background:#ddd3bd;border:1.5px solid var(--line,#191410);transition:background .08s,height .08s}
+.micMeter .bar{width:5px;flex:none;border-radius:4px;background:#ddd3bd;border:1.5px solid var(--line,#191410);transition:background .08s,height .08s}
 .micMeter .bar:nth-child(1){height:9px}.micMeter .bar:nth-child(2){height:16px}
 .micMeter .bar:nth-child(3){height:23px}.micMeter .bar:nth-child(4){height:30px}
 .micMeter .bar.on{background:var(--lime,#c8f169)}
@@ -105,7 +105,7 @@ const talkWrap=document.querySelector(".talkWrap");
 const orbWrap=document.createElement("div");orbWrap.className="orbWrap";
 orbWrap.innerHTML='<button class="orb" id="orb" type="button" aria-label="Voice agent"></button>'+
  '<div class="stateLbl" id="stateLbl" role="status">Baat karne ke liye dabao</div>'+
- '<div class="micMeter" id="micMeter" aria-hidden="true"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></div>'+
+  '<div class="micMeter" id="micMeter" aria-hidden="true">'+'<span class="bar"></span>'.repeat(24)+'</div>'+
  '<div class="micLbl" id="micLbl">Mic band hai</div>'+
  '<div class="caption" id="caption" aria-live="polite"></div>';
 talkWrap.prepend(orbWrap);
@@ -298,14 +298,14 @@ function speak(text,onDone){
   next();
 }
 // --- Mic level meter (getUserMedia analyser, fallback interim pulse) ---
-let micStream=null,micCtx=null,micRAF=0,micLevel=0;
+let micStream=null,micCtx=null,micRAF=0,micLevel=0,bargeFrames=0;
 function paintMeter(level){
   micLevel=level;
   const bars=document.querySelectorAll("#micMeter .bar");
-  const lit=level<0.02?0:level<0.08?1:level<0.18?2:level<0.35?3:4;
-  bars.forEach((b,i)=>{b.classList.toggle("on",i<lit);b.classList.toggle("hot",i===3&&lit===4)});
+  const lit=Math.round(Math.min(1,level)*bars.length);
+  bars.forEach((b,i)=>{b.classList.toggle("on",i<lit);b.classList.toggle("hot",level>0.75&&i<lit)});
   const lbl=$("micLbl");if(lbl)lbl.textContent=!active?"Mic band hai":
-    lit===0?"Mic on hai, bolo… awaz nahi aa rahi":lit===1?"Awaz aa rahi hai, thodi si":lit===2?"Awaz saaf aa rahi hai":"Awaz full aa rahi hai, samajh aa raha hai";
+    level<0.02?"Mic on hai, bolo… awaz nahi aa rahi":level<0.12?"Awaz aa rahi hai, thodi si":level<0.35?"Awaz saaf aa rahi hai":"Awaz full aa rahi hai, samajh aa raha hai";
 }
 async function startMeter(){
   paintMeter(0);
@@ -319,7 +319,8 @@ async function startMeter(){
     const tick=()=>{if(!micStream)return;
       an.getByteTimeDomainData(data);
       let sum=0;for(const v of data){const d=(v-128)/128;sum+=d*d}
-      paintMeter(Math.min(1,Math.sqrt(sum/data.length)*3.2));
+      const lvl=Math.min(1,Math.sqrt(sum/data.length)*3.2);paintMeter(lvl);
+      if(state==="speaking"&&lvl>0.32){if(++bargeFrames>=4){bargeFrames=0;speakToken++;speechSynthesis.cancel();caption("Theek hai, sun rahi hoon…");listen()}}else bargeFrames=0;
       micRAF=requestAnimationFrame(tick)};
     tick();
   }catch(_){/* meter fallback: interim results par pulse hoga */}
