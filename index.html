@@ -140,6 +140,53 @@ footer h4{margin:0 0 10px;color:var(--ink)}
 .mobileNav.open{display:block}.mobileNav a{display:block;padding:11px 2px;font-weight:800;color:var(--ink);text-decoration:none;border-bottom:1px dashed #c9b995}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto}.reveal{opacity:1;transform:none}}
 .aiTabs{display:flex;gap:8px;padding:12px 14px 0}.aiTab{flex:1;border:2px solid var(--line);background:#fff;border-radius:999px;padding:10px;font:inherit;font-weight:900;cursor:pointer}.aiTab.on{background:var(--lime)}
+
+/* Wide desktop redesign v16: root cause was 1120px wrap on large screens */
+.wrap{max-width:1480px;padding-inline:clamp(20px,4vw,64px)}
+.hero{padding:clamp(56px,7vw,110px) clamp(20px,4vw,64px) 64px}
+.heroGrid{grid-template-columns:1.25fr .75fr;gap:clamp(36px,5vw,90px)}
+.hero h1{font-size:clamp(54px,7.2vw,124px)}
+.lede{max-width:720px;font-size:clamp(18px,1.5vw,22px)}
+.phone{width:min(380px,86vw)}
+section{padding:clamp(64px,7vw,112px) 0}
+section>.wrap>h2,section h2{font-size:clamp(38px,4.6vw,72px)}
+#lab{background:#171310;color:#f4ead9}
+#lab .sub{color:#d8cbb4}
+#work{background:#e9dcc2}
+#book{background:#171310;color:#f4ead9}
+#book .sub,#book .hint{color:#d8cbb4}
+#book .panel{color:#171310}
+.svcGrid{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px}
+.svc{padding:30px;min-height:300px}
+.gallery{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px}
+.frame{aspect-ratio:9/13}
+.lab{gap:28px}.panel{padding:34px}
+.bookGrid{grid-template-columns:1.25fr .75fr;gap:30px}
+.aboutGrid{gap:48px}
+footer .wrap{max-width:1480px}
+@media(max-width:1100px){.heroGrid{grid-template-columns:1fr 1fr}.svcGrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:860px){.wrap{padding-inline:20px}.hero{padding:48px 20px 40px}.heroGrid,.lab,.bookGrid{grid-template-columns:1fr}.svcGrid,.gallery{grid-template-columns:1fr}.hero h1{font-size:clamp(44px,13vw,64px)}section{padding:56px 0}}
+
+/* Final creative v17 */
+.hero{overflow:hidden}.hero::before{content:"SHOWREEL";position:absolute;right:-20px;top:20px;font-size:clamp(70px,12vw,180px);font-weight:900;letter-spacing:.02em;color:transparent;-webkit-text-stroke:2px rgba(23,19,16,.14);pointer-events:none}
+.hero h1{animation:rise .9s ease both}.lede{animation:rise .9s .15s ease both}@keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.showreel{margin-top:26px;background:#171310;color:#f4ead9;border-radius:22px;padding:18px;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;box-shadow:0 24px 60px rgba(0,0,0,.22)}
+.showreel b{font-size:20px}.showreel small{display:block;color:#d8cbb4}.reelBars{display:flex;gap:4px;align-items:end;height:44px}.reelBars i{width:6px;background:var(--lime);border-radius:4px;animation:wave 1.1s ease-in-out infinite alternate}.reelBars i:nth-child(odd){background:var(--coral)}
+@keyframes wave{from{height:12px}to{height:42px}}
+.timelineSec{background:#100d0b;color:#f4ead9}.timelineSec .sub{color:#d8cbb4}
+.tl{background:#1d1814;border:1px solid #3a3128;border-radius:24px;padding:24px;overflow:hidden}
+.tlTop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:900}.timecode{font-family:ui-monospace,monospace;color:var(--lime);font-size:22px}
+.track{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;margin-top:14px}.track span{font-size:12px;letter-spacing:.12em;color:#d8cbb4}
+.lane{height:38px;background:#2a231d;border-radius:10px;position:relative;overflow:hidden}.clip{position:absolute;top:5px;bottom:5px;border-radius:7px;background:var(--coral);color:#171310;font-weight:900;font-size:12px;display:flex;align-items:center;padding:0 10px;white-space:nowrap}
+.clip.lime{background:var(--lime)}.clip.cream{background:#f4ead9}.waveLane{display:flex;align-items:center;gap:3px;padding:0 8px}.waveLane i{flex:1;background:#8fd3ff;border-radius:3px;min-height:5px}
+.playheadWrap{position:relative;margin-left:104px;height:0}.playhead{position:absolute;top:-190px;bottom:0;width:3px;background:#fff;box-shadow:0 0 0 1px #171310;transition:left .1s linear}.playhead::before{content:"";position:absolute;top:-8px;left:-6px;border:7px solid transparent;border-top-color:#fff}
+.stageRow{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:22px}.stage{border:1px solid #3a3128;border-radius:16px;padding:14px;color:#d8cbb4}.stage.on{background:var(--lime);color:#171310;border-color:var(--lime)}.stage b{display:block}
+.tlControls{display:flex;gap:12px;align-items:center;margin-top:20px}.tlControls input{flex:1}
+.workNote{background:#171310;color:#f4ead9;border-radius:18px;padding:16px 20px;margin:18px 0;font-weight:800}
+.frame{cursor:pointer}.frame .ph{position:absolute;inset:auto 12px 12px 12px;background:rgba(23,19,16,.88);color:#fff;border-radius:12px;padding:8px 10px;font-size:12px;font-weight:900;letter-spacing:.08em}
+.filterRow{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.bookSteps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.bookSteps div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:14px;font-weight:900}
+@media(max-width:860px){.showreel{grid-template-columns:1fr}.stageRow{grid-template-columns:repeat(2,1fr)}.bookSteps{grid-template-columns:repeat(2,1fr)}.track{grid-template-columns:64px 1fr}.playheadWrap{margin-left:76px}.hero::before{display:none}}
 </style></head><body><div id="progressBar"></div><canvas id="confetti"></canvas>
 <header><div class="wrap nav"><a class="logo" href="#top" style="color:var(--ink);text-decoration:none"><b>A</b> Aleeza</a>
 <nav aria-label="Main"><a href="#about">About</a><a href="#services">Services</a><a href="#work">Work</a><a href="#how">Process</a><a href="#faq">FAQ</a><a href="#contact">Contact</a></nav>
@@ -163,7 +210,7 @@ footer h4{margin:0 0 10px;color:var(--ink)}
 <div class="stat">Hook-first<small>pehle 2 second</small></div>
 <div class="stat">Captions<small>bina awaz bhi clear</small></div>
 <div class="stat">2 revisions<small>har order par</small></div>
-</div></div>
+</div><div class="showreel"><div><b>Showreel preview</b><small>Hook, cuts, captions, colour, final export</small></div><div class="reelBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><a class="btn small lime" href="#timeline">Timeline dekho</a></div></div>
 <div class="phone" id="clipPhone" aria-label="Edit preview phone, swipe karo clips badalne ke liye" title="Swipe karo">
 <div class="retention"><small>RETENTION</small><div class="meter"><i id="meterFill"></i></div></div>
 <div class="scene s0 on"><div class="big">Ruko!<br>ye galti<br>mat karo</div><div class="cap" data-cap></div></div>
@@ -193,10 +240,23 @@ footer h4{margin:0 0 10px;color:var(--ink)}
 <div class="panel"><h3>1. Tumhari niche?</h3><div class="chips" id="nicheChips"></div>
 <div class="hookOut" id="hookOut"></div>
 <button class="btn small" id="hookNext" type="button" style="margin-top:14px">Aur hook dikhao</button>
-<button class="btn small ghost" id="hookUse" type="button">Ye hook order mein lagao</button></div>
+<button class="btn small ghost" id="hookUse" type="button">Ye hook order mein lagao</button> <button class="btn small ghost" id="hookCopy" type="button">Hook copy karo</button></div>
 <div class="panel"><h3>2. Caption style?</h3><div class="chips" id="capChips"></div>
 <div class="capPreview" id="capPreview"><span>ye <span class="hl">galti</span> sab karte hain</span></div>
 <p class="hint">Zyada tar log bina awaz dekhte hain. Caption saaf ho to video samajh aati hai, watch time barhta hai.</p></div>
+</div></div></section>
+<section id="timeline" class="timelineSec"><div class="wrap reveal">
+<h2>Editing <em>timeline</em> khud chalao</h2>
+<p class="sub">Raw footage se final video tak. Play dabao ya slider ghumao, har stage saaf nazar aayega.</p>
+<div class="tl">
+<div class="tlTop"><span>ALEEZA EDIT SESSION</span><span class="timecode" id="timecode">00:00:00</span></div>
+<div class="track"><span>VIDEO</span><div class="lane"><div class="clip" style="left:0;width:18%">RAW</div><div class="clip lime" style="left:19%;width:18%">HOOK</div><div class="clip cream" style="left:38%;width:20%">CUTS</div><div class="clip" style="left:59%;width:19%">COLOUR</div><div class="clip lime" style="left:79%;width:20%">FINAL</div></div></div>
+<div class="track"><span>CAPTIONS</span><div class="lane"><div class="clip cream" style="left:19%;width:38%">ye galti sab karte hain</div><div class="clip lime" style="left:59%;width:39%">ab log rukenge</div></div></div>
+<div class="track"><span>SOUND</span><div class="lane waveLane" id="waveLane"></div></div>
+<div class="track"><span>EXPORT</span><div class="lane"><div class="clip lime" style="left:79%;width:20%">9:16 READY</div></div></div>
+<div class="playheadWrap"><div class="playhead" id="playhead" style="left:0%"></div></div>
+<div class="tlControls"><button class="btn small lime" id="tlPlay" type="button">▶ Play</button><input id="tlScrub" type="range" min="0" max="1000" value="0" aria-label="Editing timeline scrub"></div>
+<div class="stageRow" id="stageRow"></div>
 </div></div></section>
 <section id="services"><div class="wrap reveal">
 <h2>Services, <em>saaf price</em> ke saath</h2>
@@ -205,7 +265,7 @@ footer h4{margin:0 0 10px;color:var(--ink)}
 </div></section>
 <section id="work"><div class="wrap reveal">
 <h2>Work <em>samples</em></h2>
-<p class="sub">Har category ka kaam, aik nazar mein.</p>
+<p class="sub">Har category ka kaam, aik nazar mein.</p><div class="workNote">Development placeholders hain. Aleeza ke asal samples aate hi yahan real work lagega, ye us ka kaam nahi hai.</div><div class="filterRow" id="workFilters"></div>
 <div class="gallery" id="gallery"></div>
 </div></section>
 <section id="how"><div class="wrap reveal">
@@ -219,7 +279,7 @@ footer h4{margin:0 0 10px;color:var(--ink)}
 <section id="book"><div class="wrap reveal">
 <h2>Booking <em>karo</em></h2>
 <p class="sub">Service chuno, video ka link do aur payment ki details likho. Order number milega, usi se status track hoga.</p>
-<div class="bookGrid">
+<div class="bookSteps"><div>1 Service</div><div>2 Video link</div><div>3 Payment proof</div><div>4 Order number</div></div><div class="bookGrid">
 <form class="panel" id="orderForm" novalidate>
 <label for="fService">Service</label><select id="fService"></select>
 <label for="fName">Tumhara naam</label><input id="fName" maxlength="60" autocomplete="name" placeholder="Maslan Ahmed">
@@ -270,11 +330,11 @@ footer h4{margin:0 0 10px;color:var(--ink)}
 </div></footer>
 <div class="sideTools">
 <div class="pop" id="waPop" role="dialog" aria-label="WhatsApp chat">
-<div class="popHead wa"><span>WhatsApp par baat karo</span><button data-close="waPop" aria-label="Band karo">×</button></div>
+<div class="popHead wa"><span>WhatsApp par baat karo</span><button data-close="waPop" aria-label="Close">×</button></div>
 <div class="popBody"><p style="margin:0">Assalamualaikum! Video edit ya design chahiye? Aik tap mein message tayyar hai.</p>
 <div id="waQuick"></div></div></div>
 <div class="pop" id="aiPop" role="dialog" aria-label="AI assistant">
-<div class="popHead ai"><span>Aleeza AI Assistant</span><button data-close="aiPop" aria-label="Band karo">×</button></div>
+<div class="popHead ai"><span>Aleeza AI Assistant</span><button data-close="aiPop" aria-label="Close">×</button></div>
 <div class="aiTabs" role="tablist"><button type="button" id="tabChat" class="aiTab on">💬 Chat</button><button type="button" id="tabVoice" class="aiTab">🎙 Voice</button></div>
 <div id="chatPane"><div class="chatLog" id="chatLog"></div>
 <div class="chips" id="chatChips" style="padding:0 14px;margin:0"></div>
@@ -291,7 +351,7 @@ footer h4{margin:0 0 10px;color:var(--ink)}
 </div>
 <div id="adminOverlay" role="dialog" aria-label="Studio panel"><div class="adminBox">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-<h2 style="margin:0">Studio Panel</h2><button class="btn small ghost" id="adminClose" type="button">Band karo ×</button></div>
+<h2 style="margin:0">Studio Panel</h2><button class="btn small ghost" id="adminClose" type="button">Close ×</button></div>
 <p class="hint">Sirf Aleeza aur Hussain Web Solutions ke liye.</p>
 <div id="adminLock"><label for="adminPin">Admin PIN</label>
 <input id="adminPin" type="password" inputmode="numeric" maxlength="6" placeholder="6 digit PIN" autocomplete="one-time-code">
@@ -559,7 +619,7 @@ let lastChat=0;function sendChat(onDone){if(typeof onDone!=="function")onDone=nu
  setTimeout(()=>botSay(answer(v),onDone),350)}
 $("chatSend").onclick=()=>sendChat();
 $("chatIn").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
-["Price kya hai?","Order kaise karoon?"].forEach(t=>{
+["Price kya hai?","How do I order?"].forEach(t=>{
  const b=el("button","chip",t);b.type="button";b.onclick=()=>{$("chatIn").value=t;sendChat()};
  $("chatChips").append(b)});
 function setSound(on){speakOn=on;localStorage.setItem("aleeza_sound",on?"1":"0");$("speakBtn").textContent=on?"🔊":"🔇";
@@ -727,7 +787,7 @@ function renderAdminBody(){const b=$("adminBody");b.textContent="";
     if(JSON.stringify(v).length>200000)throw 0;
     localStorage.setItem(CKEY,JSON.stringify(v));toast("Import ho gaya");setTimeout(()=>location.reload(),700)}
    catch(e){toast("JSON theek nahi hai, import ruk gaya")}};
-  const rst=el("button","btn small ghost","Sab reset karo");rst.type="button";
+  const rst=el("button","btn small ghost","All reset karo");rst.type="button";
   rst.onclick=()=>{localStorage.removeItem(CKEY);toast("Reset ho gaya");setTimeout(()=>location.reload(),700)};
   c.append(exp,imp,impBtn,el("div",null,""),rst);b.append(c)}}
 (function(){const T=OV.texts||{};const map={heroTitle:".hero h1",aboutTitle:"#about h2",servicesTitle:"#services h2",workTitle:"#work h2",faqTitle:"#faq h2",contactTitle:"#contact h2"};
@@ -739,4 +799,28 @@ if("IntersectionObserver" in window&&!reduced){
  document.querySelectorAll(".reveal").forEach(n=>io.observe(n));
 }else document.querySelectorAll(".reveal").forEach(n=>n.classList.add("in"));
 </script><script src="voice-agent.js"></script>
+
+<script>
+(function(){
+ const stages=[["RAW FOOTAGE","Clip aayi"],["HOOK","Pehle 2 second"],["CUTS","Beat par edit"],["CAPTIONS","Bina awaz clear"],["SOUND + COLOUR","Feel complete"],["FINAL VIDEO","Post ready"]];
+ const row=document.getElementById("stageRow"); if(row) stages.forEach((x,i)=>{const d=document.createElement("div");d.className="stage"+(i===0?" on":"");d.innerHTML="<b>"+x[0]+"</b>"+x[1];row.append(d)});
+ const wave=document.getElementById("waveLane"); if(wave) for(let i=0;i<48;i++){const b=document.createElement("i");b.style.height=(8+Math.abs(Math.sin(i*.7))*28)+"px";wave.append(b)}
+ const scrub=document.getElementById("tlScrub"),head=document.getElementById("playhead"),tc=document.getElementById("timecode"),play=document.getElementById("tlPlay");
+ let timer=null;
+ function setTl(v){const pct=v/10; if(head)head.style.left=pct+"%"; const sec=Math.round(v/1000*30); if(tc)tc.textContent="00:00:"+String(sec).padStart(2,"0");
+  document.querySelectorAll("#stageRow .stage").forEach((el,i)=>el.classList.toggle("on",i===Math.min(5,Math.floor(v/167))));}
+ if(scrub){scrub.addEventListener("input",()=>setTl(+scrub.value)); setTl(0)}
+ if(play)play.onclick=()=>{if(timer){clearInterval(timer);timer=null;play.textContent="▶ Play";return} play.textContent="⏸ Pause";
+  timer=setInterval(()=>{let v=+scrub.value+8; if(v>1000)v=0; scrub.value=v; setTl(v)},40)};
+ const copy=document.getElementById("hookCopy");
+ if(copy)copy.onclick=async()=>{const t=document.getElementById("hookOut").textContent.trim(); try{await navigator.clipboard.writeText(t);copy.textContent="Copy ho gaya ✓"}catch(e){copy.textContent="Copy nahi hua"} setTimeout(()=>copy.textContent="Hook copy karo",1800)};
+ // work filters + placeholder labels
+ const filters=document.getElementById("workFilters"),gallery=document.getElementById("gallery");
+ function labelWork(){document.querySelectorAll("#gallery .frame").forEach(f=>{if(!f.querySelector(".ph")){const d=document.createElement("div");d.className="ph";d.textContent="PLACEHOLDER · REAL SAMPLE JALD";f.append(d)}})}
+ if(filters&&gallery){["Sab","Video","Design","Poster","Thumbnail"].forEach((name,i)=>{const b=document.createElement("button");b.type="button";b.className="chip"+(i===0?" on":"");b.textContent=name;
+  b.onclick=()=>{[...filters.children].forEach(c=>c.classList.toggle("on",c===b));
+   document.querySelectorAll("#gallery .frame").forEach(f=>{f.style.display=(name==="Sab"||f.textContent.toLowerCase().includes(name.toLowerCase()))?"":"none"})};
+  filters.append(b)}); setTimeout(labelWork,300)}
+})();
+</script>
 </body></html>
